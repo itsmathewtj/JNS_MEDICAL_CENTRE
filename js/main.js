@@ -148,10 +148,194 @@
         });
     };
 
+    const installVisitGuide = () => {
+        const guides = {
+            'about.html': ['About JNS Medical Centre', 'Use these details to decide what to ask the clinic before planning a visit.', [['Choose the care area', 'Ask about pediatric or general medicine, depending on who needs care.'], ['Name the service', 'Mention a listed procedure, checkup or lab collection if that is what you need.'], ['Confirm the timing', 'Pediatric hours are listed on this site; call to confirm current availability and other service hours.']]],
+            'appointment.html': ['Make your call count', 'A few details can help the clinic guide your appointment enquiry.', [['Name the type of care', 'Tell the team if you are asking about pediatric medicine, general medicine or a listed service.'], ['Ask about timing', 'Confirm clinician availability and the time that works for your visit.'], ['Mention a home visit', 'If you need care at home, share your location and ask whether a visit can be arranged.']]],
+            'blog.html': ['Before you travel', 'Use this quick checklist to confirm practical details with the clinic.', [['Check availability', 'Call to confirm the doctor or service is available before travelling.'], ['Ask about preparation', 'For a test or lab collection, ask the clinic what preparation applies to your specific visit.'], ['Plan home care', 'Ask whether a doctor home visit can be arranged for your location and preferred time.']]],
+            'contact.html': ['Choose the best way to reach the clinic', 'Phone is the direct route for appointment and service arrangements.', [['Call to confirm', 'Use 0481 2582920 to ask about current availability and appointment timing.'], ['Use forms for checks only', 'Website forms validate the details you enter; they do not send an enquiry to the clinic.'], ['For urgent needs', 'Emergency services are not listed here. Contact your local emergency service for urgent symptoms.']]],
+            'departments.html': ['Find the right consultation', 'The clinic lists pediatric and general medicine. Call to confirm which clinician and timing fit your enquiry.', [['For pediatric care', 'Ask about Dr. Tony Aloysius and the listed pediatric clinic hours.'], ['For general medicine', 'Ask about Dr. Milan Tom and current consultation availability.'], ['For another service', 'Name the procedure or checkup you are asking about and confirm its availability.']]],
+            'diagnostics.html': ['Prepare for a test enquiry', 'Test details and preparation can vary. Confirm the arrangements directly with the clinic.', [['Name the service', 'Ask about a medical checkup, lab collection or ECG.'], ['Confirm preparation', 'Ask whether your specific test requires any preparation or documents.'], ['Check collection details', 'Confirm where and when collection takes place before travelling.']]],
+            'facilities.html': ['Check the service before you travel', 'The supplied information lists clinical services but does not include details about the centre’s physical facilities.', [['Be specific', 'Ask about the listed service or procedure you need.'], ['Confirm availability', 'Check whether it is currently offered and whether an appointment is needed.'], ['Ask for visit details', 'Confirm timing and directions with the clinic before travelling.']]],
+            'faq.html': ['Still unsure what to ask?', 'Call the clinic with the service or appointment question you could not resolve here.', [['Ask about the clinician', 'Dr. Tony Aloysius is listed for pediatrics; Dr. Milan Tom is listed for general medicine.'], ['Check current arrangements', 'Confirm service availability, timing and home visit coverage by phone.'], ['Get directions first', 'A street address is not listed on this site, so call the clinic before travelling.']]],
+            'home-healthcare.html': ['Plan a home visit enquiry', 'Doctor home visits are listed by the clinic and need to be confirmed in advance.', [['Describe the visit', 'Ask about a pediatric or general medicine consultation at home.'], ['Share your location', 'Confirm whether a visit can be arranged for your area.'], ['Agree on timing', 'Ask about clinician availability and the preferred time for the visit.']]],
+            'insurance.html': ['Ask about billing before your visit', 'Insurance, payment methods and fees are not confirmed on this website. Request current details directly.', [['Check your coverage', 'Ask whether your insurer and planned service are accepted.'], ['Confirm documents', 'Ask what approvals or paperwork may be needed for your visit.'], ['Request current costs', 'Confirm fees and payment options with the clinic before booking.']]],
+            'packages.html': ['Compare checkup options with the clinic', 'Package names, inclusions and prices are not published here. Ask for current details.', [['Ask what is included', 'Confirm which consultation or tests form part of the option.'], ['Check timing and preparation', 'Ask when the visit can be arranged and whether you should prepare.'], ['Confirm the cost', 'Request current pricing and payment details directly from the clinic.']]],
+            'search.html': ['Ready to enquire?', 'Once you find a matching doctor or service, call to confirm the details before travelling.', [['Choose a clinician', 'The directory lists Dr. Tony Aloysius for pediatrics and Dr. Milan Tom for general medicine.'], ['Name the service', 'Mention the procedure, checkup or home visit you are looking for.'], ['Confirm availability', 'Ask about current timing and any arrangements for your visit.']]],
+            'service.html': ['Plan your service enquiry', 'Service availability and arrangements are confirmed directly by JNS Medical Centre.', [['Name the service', 'Ask about the specific procedure, consultation or checkup you need.'], ['Confirm timing', 'Check whether the service is available and whether you need an appointment.'], ['Ask about arrangements', 'For a home visit or lab collection, confirm location coverage and arrangements.']]],
+            'team.html': ['Choose who to ask about', 'The clinicians listed here cover pediatric and general medicine.', [['Pediatric care', 'Dr. Tony Aloysius is listed as Chief Pediatrician; the site lists pediatric clinic hours.'], ['General medicine', 'Dr. Milan Tom is listed for General Medicine; call for consultation availability.'], ['Confirm before visiting', 'Ask about the current schedule and appointment timing by phone.']]],
+            'testimonial.html': ['A simple visit checklist', 'A quick call can help you prepare for the service you are planning.', [['Confirm the appointment', 'Check clinician availability, clinic hours and the service you need.'], ['Ask what to bring', 'For a checkup or collection, ask whether documents or preparation are needed.'], ['Arrange home care', 'Confirm location coverage and timing before relying on a home visit.']]]
+        };
+        const page = window.location.pathname.split('/').pop() || 'index.html';
+        const guide = guides[page];
+        const main = document.querySelector('main');
+        if (!guide || !main || main.querySelector('.visit-guide-section')) return;
+
+        const section = document.createElement('section');
+        section.className = 'section section-sm visit-guide-section reveal';
+        const container = document.createElement('div');
+        container.className = 'container';
+        const panel = document.createElement('div');
+        panel.className = 'visit-guide';
+        const heading = document.createElement('div');
+        heading.className = 'visit-guide-heading';
+        const label = document.createElement('span');
+        label.className = 'section-label';
+        label.textContent = 'Helpful next steps';
+        const title = document.createElement('h2');
+        title.textContent = guide[0];
+        const intro = document.createElement('p');
+        intro.textContent = guide[1];
+        heading.append(label, title, intro);
+        const list = document.createElement('ol');
+        list.className = 'visit-guide-list';
+        guide[2].forEach((step, index) => {
+            const item = document.createElement('li');
+            const number = document.createElement('span');
+            number.className = 'visit-guide-number';
+            number.setAttribute('aria-hidden', 'true');
+            number.textContent = String(index + 1).padStart(2, '0');
+            const copy = document.createElement('div');
+            const stepTitle = document.createElement('h3');
+            stepTitle.textContent = step[0];
+            const description = document.createElement('p');
+            description.textContent = step[1];
+            copy.append(stepTitle, description);
+            item.append(number, copy);
+            list.append(item);
+        });
+        panel.append(heading, list);
+        container.append(panel);
+        section.append(container);
+        main.append(section);
+    };
+
     document.addEventListener('DOMContentLoaded', () => {
         installContactPopup();
+        installVisitGuide();
         const year = document.getElementById('currentYear');
         if (year) year.textContent = new Date().getFullYear();
+
+        const reviewForm = document.getElementById('reviewForm');
+        const reviewList = document.getElementById('reviewList');
+        const reviewStatus = document.getElementById('reviewStatus');
+        const reviewSuccessModal = document.getElementById('reviewSuccessModal');
+        if (reviewForm && reviewList && reviewStatus) {
+            const storageKey = 'jns-review-submissions';
+            const reviewTrack = reviewList.closest('.review-track');
+            const reviewText = reviewForm.querySelector('#reviewText');
+            const reviewWordCount = document.getElementById('reviewWordCount');
+            const ratingInputs = Array.from(reviewForm.querySelectorAll('input[name="rating"]'));
+            const countWords = (text) => text.trim() ? text.trim().split(/\s+/).length : 0;
+            const updateRatingStars = () => {
+                const selectedRating = Number(reviewForm.querySelector('input[name="rating"]:checked')?.value || 0);
+                ratingInputs.forEach((input) => input.nextElementSibling.classList.toggle('is-selected', Number(input.value) <= selectedRating));
+            };
+            const updateReviewWordCount = () => {
+                const words = countWords(reviewText.value);
+                reviewWordCount.textContent = `${words} ${words === 1 ? 'word' : 'words'}`;
+                reviewText.setCustomValidity(reviewText.value.trim() && words < 30 ? 'Please write at least 30 words.' : '');
+            };
+            const makeReviewCard = (review) => {
+                const card = document.createElement('article');
+                card.className = 'review-quote';
+                const stars = document.createElement('span');
+                stars.className = 'review-stars';
+                stars.textContent = `${'★'.repeat(review.rating)}${'☆'.repeat(5 - review.rating)}`;
+                stars.setAttribute('aria-label', `${review.rating} out of 5 stars`);
+                const quote = document.createElement('blockquote');
+                quote.textContent = `“${review.text}”`;
+                const author = document.createElement('div');
+                author.className = 'review-author';
+                const avatar = document.createElement('span');
+                avatar.className = 'review-avatar';
+                avatar.setAttribute('aria-hidden', 'true');
+                avatar.textContent = review.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+                const identity = document.createElement('div');
+                const name = document.createElement('strong');
+                name.textContent = review.name;
+                const note = document.createElement('small');
+                note.textContent = 'Your browser submission';
+                identity.append(name, note);
+                author.append(avatar, identity);
+                card.append(stars, quote, author);
+                return card;
+            };
+            const refreshReviewClone = () => {
+                if (!reviewTrack) return;
+                const previousClone = reviewTrack.querySelector('.review-track-group[aria-hidden="true"]');
+                if (previousClone) previousClone.remove();
+                const clone = reviewList.cloneNode(true);
+                clone.removeAttribute('id');
+                clone.removeAttribute('aria-live');
+                clone.setAttribute('aria-hidden', 'true');
+                reviewTrack.append(clone);
+            };
+            try {
+                const savedReviews = JSON.parse(window.localStorage.getItem(storageKey) || '[]');
+                if (Array.isArray(savedReviews)) savedReviews.slice(-20).forEach((review) => {
+                    if (review && typeof review.name === 'string' && typeof review.text === 'string' && [4, 5].includes(Number(review.rating))) {
+                        reviewList.append(makeReviewCard({ name: review.name.slice(0, 60), text: review.text.slice(0, 400), rating: Number(review.rating) }));
+                    }
+                });
+            } catch (error) {
+                reviewStatus.textContent = 'Browser storage is unavailable; reviews will remain visible until you leave this page.';
+            }
+            refreshReviewClone();
+            ratingInputs.forEach((input) => input.addEventListener('change', updateRatingStars));
+            reviewText.addEventListener('input', updateReviewWordCount);
+            const closeReviewSuccess = () => {
+                if (!reviewSuccessModal) return;
+                reviewSuccessModal.classList.remove('is-visible');
+                reviewSuccessModal.setAttribute('aria-hidden', 'true');
+                document.body.classList.remove('dialog-open');
+                reviewForm.querySelector('[type="submit"]').focus();
+            };
+            if (reviewSuccessModal) {
+                reviewSuccessModal.querySelectorAll('[data-close-review-success]').forEach((button) => {
+                    button.addEventListener('click', closeReviewSuccess);
+                });
+                reviewSuccessModal.addEventListener('click', (event) => {
+                    if (event.target === reviewSuccessModal) closeReviewSuccess();
+                });
+                document.addEventListener('keydown', (event) => {
+                    if (event.key === 'Escape' && reviewSuccessModal.classList.contains('is-visible')) closeReviewSuccess();
+                });
+            }
+            reviewForm.addEventListener('submit', (event) => {
+                event.preventDefault();
+                updateReviewWordCount();
+                if (!reviewForm.reportValidity()) return;
+                const formData = new FormData(reviewForm);
+                const review = {
+                    name: String(formData.get('name') || '').trim().slice(0, 60),
+                    rating: Math.min(5, Math.max(1, Number(formData.get('rating')) || 0)),
+                    text: String(formData.get('review') || '').trim().slice(0, 400)
+                };
+                if (!review.name || !review.text) return;
+                reviewList.append(makeReviewCard(review));
+                refreshReviewClone();
+                try {
+                    const savedReviews = JSON.parse(window.localStorage.getItem(storageKey) || '[]');
+                    const nextReviews = Array.isArray(savedReviews) ? savedReviews : [];
+                    nextReviews.push(review);
+                    window.localStorage.setItem(storageKey, JSON.stringify(nextReviews.slice(-20)));
+                    reviewStatus.textContent = 'Your review was added and saved in this browser only.';
+                } catch (error) {
+                    reviewStatus.textContent = 'Your review was added for this page only.';
+                }
+                reviewForm.reset();
+                updateReviewWordCount();
+                updateRatingStars();
+                if (reviewSuccessModal) {
+                    reviewSuccessModal.classList.add('is-visible');
+                    reviewSuccessModal.setAttribute('aria-hidden', 'false');
+                    document.body.classList.add('dialog-open');
+                    const closeButton = reviewSuccessModal.querySelector('[data-close-review-success]');
+                    if (closeButton) closeButton.focus();
+                }
+            });
+        }
 
         const page = window.location.pathname.split('/').pop() || 'index.html';
         document.querySelectorAll('.navbar a[href]').forEach((link) => {
@@ -206,6 +390,11 @@
         bindDropdownHover();
         desktopHover.addEventListener('change', bindDropdownHover);
 
+        // Apply the shared reveal treatment to the common content blocks used
+        // throughout the site, so every page gets the same restrained motion.
+        document.querySelectorAll('.section, .page-hero, .service-card, .doctor-card, .faq-item, .contact-card, .stat-card, .contact-details-panel, .contact-side-card, .enquiry-form, .hours-panel, .callout, .legal-card').forEach((item) => {
+            if (!item.closest('.site-header, .site-footer, .contact-popup-overlay, .contact-popup-success')) item.classList.add('reveal');
+        });
         const revealItems = document.querySelectorAll('.reveal');
         if (prefersReducedMotion || !('IntersectionObserver' in window)) {
             revealItems.forEach((item) => item.classList.add('is-visible'));
