@@ -213,8 +213,48 @@
     document.addEventListener('DOMContentLoaded', () => {
         installContactPopup();
         installVisitGuide();
+        const clinicMapDialog = document.getElementById('clinicMapDialog');
+        if (clinicMapDialog) {
+            let mapTrigger = null;
+            const closeClinicMap = () => {
+                if (clinicMapDialog.open) clinicMapDialog.close();
+            };
+            document.querySelectorAll('[data-open-clinic-map]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    mapTrigger = button;
+                    clinicMapDialog.showModal();
+                    document.body.classList.add('clinic-map-open');
+                    clinicMapDialog.querySelector('[data-close-clinic-map]')?.focus();
+                });
+            });
+            clinicMapDialog.querySelector('[data-close-clinic-map]')?.addEventListener('click', closeClinicMap);
+            clinicMapDialog.addEventListener('click', (event) => {
+                if (event.target === clinicMapDialog) closeClinicMap();
+            });
+            clinicMapDialog.addEventListener('close', () => {
+                document.body.classList.remove('clinic-map-open');
+                if (mapTrigger && document.contains(mapTrigger)) mapTrigger.focus();
+            });
+        }
         const year = document.getElementById('currentYear');
         if (year) year.textContent = new Date().getFullYear();
+
+        const faqToggles = Array.from(document.querySelectorAll('#faq .faq-toggle'));
+        faqToggles.forEach((toggle) => toggle.addEventListener('click', () => {
+            const answer = document.getElementById(toggle.getAttribute('aria-controls'));
+            const willOpen = toggle.getAttribute('aria-expanded') !== 'true';
+            faqToggles.forEach((otherToggle) => {
+                const otherAnswer = document.getElementById(otherToggle.getAttribute('aria-controls'));
+                otherToggle.setAttribute('aria-expanded', 'false');
+                otherToggle.closest('.faq-item').classList.remove('is-open');
+                if (otherAnswer) otherAnswer.hidden = true;
+            });
+            if (willOpen && answer) {
+                toggle.setAttribute('aria-expanded', 'true');
+                toggle.closest('.faq-item').classList.add('is-open');
+                answer.hidden = false;
+            }
+        }));
 
         const reviewForm = document.getElementById('reviewForm');
         const reviewList = document.getElementById('reviewList');
