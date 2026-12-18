@@ -1604,3 +1604,11 @@ body.clinic-map-open { overflow: hidden; }
 @media (max-width: 991.98px) { .homecare-intro { grid-template-columns: 1fr; gap: 1.25rem; } .homecare-contact-panel { max-width: 560px; } }
 @media (max-width: 767.98px) { .homecare-section { padding-block: 2.8rem; } .homecare-intro-copy h2 { font-size: clamp(2rem,8vw,2.8rem); } .homecare-card { min-height: 290px; aspect-ratio: 1.25/1; } .homecare-card-content { padding: 1.15rem; } }
 @media (prefers-reduced-motion: reduce) { .homecare-card,.homecare-card img { transition: none; } }
+
+/* Shorter homepage hero image area on mobile; desktop sizing stays intact. */
+@media (max-width: 767.98px) {
+    body .hero-header { min-height: 680px !important; height: auto; padding-block: 2.4rem 1rem; }
+}
+@media (max-width: 420px) {
+    body .hero-header { min-height: 700px !important; padding-block: 2.2rem .85rem; }
+}
