@@ -386,7 +386,7 @@
                     if (event.key === 'Escape' && reviewSuccessModal.classList.contains('is-visible')) closeReviewSuccess();
                 });
             }
-            reviewForm.addEventListener('submit', async (event) => {
+            reviewForm.addEventListener('submit', (event) => {
                 event.preventDefault();
                 updateReviewWordCount();
                 if (!reviewForm.reportValidity()) return;
@@ -394,24 +394,10 @@
                 const review = {
                     name: String(formData.get('name') || '').trim().slice(0, 60),
                     rating: Math.min(5, Math.max(1, Number(formData.get('rating')) || 0)),
-                    text: String(formData.get('review') || '').trim().slice(0, 400)
+                    text: String(formData.get('review') || '').trim().slice(0, 400),
+                    submittedAt: new Date().toISOString()
                 };
                 if (!review.name || !review.text) return;
-                const submitButton = reviewForm.querySelector('[type="submit"]');
-                const submitLabel = submitButton.innerHTML;
-                submitButton.disabled = true;
-                submitButton.setAttribute('aria-busy', 'true');
-                try {
-                    const response = await fetch('/api/ingest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'review', values: { name: review.name, rating: review.rating, review: review.text } }) });
-                    const result = await response.json().catch(() => ({}));
-                    if (!response.ok) throw new Error(result.error || 'Your review could not be submitted. Please try again.');
-                } catch (error) {
-                    reviewStatus.textContent = error.message || 'Your review could not be submitted. Please try again.';
-                    submitButton.disabled = false;
-                    submitButton.removeAttribute('aria-busy');
-                    submitButton.innerHTML = submitLabel;
-                    return;
-                }
                 reviewList.append(makeReviewCard(review));
                 refreshReviewClone();
                 try {
@@ -419,25 +405,20 @@
                     const nextReviews = Array.isArray(savedReviews) ? savedReviews : [];
                     nextReviews.push(review);
                     window.localStorage.setItem(storageKey, JSON.stringify(nextReviews.slice(-20)));
-                    reviewStatus.textContent = 'Your review was submitted.';
+                    reviewStatus.textContent = 'Your review was added and saved in this browser only.';
                 } catch (error) {
-                    reviewStatus.textContent = 'Your review was submitted.';
+                    reviewStatus.textContent = 'Your review was added for this page only.';
                 }
                 reviewForm.reset();
                 updateReviewWordCount();
                 updateRatingStars();
                 if (reviewSuccessModal) {
-                    const successMessage = reviewSuccessModal.querySelector('#reviewSuccessMessage');
-                    if (successMessage) successMessage.textContent = 'Thank you for sharing your experience with JNS Medical Centre.';
                     reviewSuccessModal.classList.add('is-visible');
                     reviewSuccessModal.setAttribute('aria-hidden', 'false');
                     document.body.classList.add('dialog-open');
                     const closeButton = reviewSuccessModal.querySelector('[data-close-review-success]');
                     if (closeButton) closeButton.focus();
                 }
-                submitButton.disabled = false;
-                submitButton.removeAttribute('aria-busy');
-                submitButton.innerHTML = submitLabel;
             });
         }
 
@@ -592,7 +573,7 @@
                 const submitButton = enquiryForm.querySelector('[type="submit"]');
                 if (submitButton) submitButton.focus();
             };
-            enquiryForm.addEventListener('submit', async (event) => {
+            enquiryForm.addEventListener('submit', (event) => {
                 event.preventDefault();
                 wasSubmitted = true;
                 enquiryForm.classList.add('was-validated');
@@ -605,25 +586,11 @@
                     return;
                 }
                 if (errorSummary) errorSummary.hidden = true;
-                const submitButton = enquiryForm.querySelector('[type="submit"]');
-                const submitLabel = submitButton ? submitButton.innerHTML : '';
-                if (submitButton) { submitButton.disabled = true; submitButton.setAttribute('aria-busy', 'true'); }
-                const kind = enquiryForm.id === 'contactEnquiryForm' ? 'contact' : 'home';
-                try {
-                    const response = await fetch('/api/ingest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, values: Object.fromEntries(new FormData(enquiryForm).entries()) }) });
-                    const result = await response.json().catch(() => ({}));
-                    if (!response.ok) throw new Error(result.error || 'Your enquiry could not be saved. Please try again or call the clinic.');
-                } catch (error) {
-                    if (submitButton) { submitButton.disabled = false; submitButton.removeAttribute('aria-busy'); submitButton.innerHTML = submitLabel; }
-                    if (errorSummary) { errorSummary.textContent = error.message || 'Your enquiry could not be saved. Please try again or call the clinic.'; errorSummary.hidden = false; }
-                    return;
-                }
                 successDialog.classList.add('is-open');
                 successDialog.setAttribute('aria-hidden', 'false');
                 document.body.classList.add('dialog-open');
                 const closeButton = successDialog.querySelector('[data-close-success]');
                 if (closeButton) closeButton.focus();
-                if (submitButton) { submitButton.disabled = false; submitButton.removeAttribute('aria-busy'); submitButton.innerHTML = submitLabel; }
             });
             successDialog.querySelectorAll('[data-close-success]').forEach((button) => button.addEventListener('click', closeSuccess));
             successDialog.addEventListener('click', (event) => {
