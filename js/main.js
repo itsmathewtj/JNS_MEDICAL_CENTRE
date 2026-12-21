@@ -322,6 +322,50 @@
                 reviewStatus.textContent = 'Browser storage is unavailable; reviews will remain visible until you leave this page.';
             }
             refreshReviewClone();
+            const mobileReviewQuery = window.matchMedia('(max-width: 767.98px)');
+            const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+            const reviewViewport = reviewTrack && reviewTrack.parentElement;
+            let mobileReviewTimer = null;
+            let currentMobileReview = 0;
+            let reviewTouchActive = false;
+            const mobileReviewCards = () => Array.from(reviewList.querySelectorAll('.review-quote'));
+            const syncMobileReviewIndex = () => {
+                if (!reviewViewport || !mobileReviewQuery.matches) return;
+                const cards = mobileReviewCards();
+                if (!cards.length) return;
+                const viewportCenter = reviewViewport.getBoundingClientRect().left + reviewViewport.clientWidth / 2;
+                let nearest = 0;
+                let nearestDistance = Infinity;
+                cards.forEach((card, index) => {
+                    const cardCenter = card.getBoundingClientRect().left + card.getBoundingClientRect().width / 2;
+                    const distance = Math.abs(viewportCenter - cardCenter);
+                    if (distance < nearestDistance) { nearest = index; nearestDistance = distance; }
+                });
+                currentMobileReview = nearest;
+            };
+            const goToNextMobileReview = () => {
+                const cards = mobileReviewCards();
+                if (!mobileReviewQuery.matches || reducedMotionQuery.matches || reviewTouchActive || !reviewViewport || cards.length < 2) return;
+                currentMobileReview = (currentMobileReview + 1) % cards.length;
+                const target = cards[currentMobileReview];
+                const viewportRect = reviewViewport.getBoundingClientRect();
+                const targetRect = target.getBoundingClientRect();
+                const left = reviewViewport.scrollLeft + targetRect.left - viewportRect.left - (reviewViewport.clientWidth - targetRect.width) / 2;
+                reviewViewport.scrollTo({ left, behavior: 'smooth' });
+            };
+            const syncMobileReviewTimer = () => {
+                if (mobileReviewTimer) window.clearInterval(mobileReviewTimer);
+                mobileReviewTimer = null;
+                if (mobileReviewQuery.matches && !reducedMotionQuery.matches) mobileReviewTimer = window.setInterval(goToNextMobileReview, 3500);
+            };
+            if (reviewViewport) {
+                reviewViewport.addEventListener('scroll', syncMobileReviewIndex, { passive: true });
+                reviewViewport.addEventListener('pointerdown', () => { reviewTouchActive = true; }, { passive: true });
+                ['pointerup', 'pointercancel', 'pointerleave'].forEach((type) => reviewViewport.addEventListener(type, () => { reviewTouchActive = false; syncMobileReviewIndex(); }, { passive: true }));
+                syncMobileReviewTimer();
+                mobileReviewQuery.addEventListener('change', syncMobileReviewTimer);
+                reducedMotionQuery.addEventListener('change', syncMobileReviewTimer);
+            }
             ratingInputs.forEach((input) => input.addEventListener('change', updateRatingStars));
             reviewText.addEventListener('input', updateReviewWordCount);
             const closeReviewSuccess = () => {
