@@ -1612,3 +1612,57 @@ body.clinic-map-open { overflow: hidden; }
 @media (max-width: 420px) {
     body .hero-header { min-height: 700px !important; padding-block: 2.2rem .85rem; }
 }
+/* Further reduce homepage hero height on mobile only. */
+@media (max-width: 767.98px) {
+    body .hero-header { min-height: 580px !important; padding-block: 1.8rem .75rem; }
+}
+@media (max-width: 420px) {
+    body .hero-header { min-height: 610px !important; padding-block: 1.65rem .7rem; }
+}
+/* Lift the clinic-hours card slightly within the mobile homepage hero. */
+@media (max-width: 767.98px) {
+    body .hero-header > .hero-info { bottom: 1.9rem; }
+}
+/* Raise the mobile hero hours card a little further. */
+@media (max-width: 767.98px) {
+    body .hero-header > .hero-info { bottom: 2.5rem; }
+}
+/* Final small upward adjustment for the mobile hero hours card. */
+@media (max-width: 767.98px) {
+    body .hero-header > .hero-info { bottom: 3rem; }
+}
+/* Slightly inset the navbar logo on mobile screens only. */
+@media (max-width: 767.98px) {
+    .site-header .navbar-brand { margin-left: .35rem; }
+}
+/* Small additional mobile-only logo inset. */
+@media (max-width: 767.98px) {
+    .site-header .navbar-brand { margin-left: .65rem; }
+}
+/* Another small mobile-only logo inset. */
+@media (max-width: 767.98px) {
+    .site-header .navbar-brand { margin-left: .9rem; }
+}
+
+/* Full-width inline homepage images beneath the featured content sections. */
+.homepage-section-image {
+    width: 100%;
+    max-width: 1344px;
+    margin: 0 auto;
+    overflow: hidden;
+}
+.homepage-section-image img {
+    display: block;
+    width: 100%;
+    height: clamp(320px, 34vw, 500px);
+    object-fit: cover;
+    object-position: center 40%;
+    border-radius: 16px;
+    box-shadow: 0 14px 32px rgba(19, 55, 76, .12);
+}
+@media (max-width: 767.98px) {
+    .homepage-section-image img {
+        height: 300px;
+        border-radius: 12px;
+    }
+}

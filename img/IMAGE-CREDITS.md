@@ -19,3 +19,6 @@ New photos used on individual service and facilities detail pages are stored loc
 | `jns-centre-signage.jpg` | J.N.S. Medical Centre outdoor signage | User-provided project image, optimized locally from `JNS.Signage.png` |
 | `Hospital.bed.png` | Hospital ward beds | User-provided project image |
 | `Hospital Ward.png` | Hospital ward interior | User-provided project image |
+| `departments-pediatric-care.jpg` | Pediatrician speaking with a child and parent | [Vitaly Gariev on Unsplash](https://unsplash.com/photos/doctor-consults-with-mother-and-child-in-office-ibZ2QiKkEsg), free under the Unsplash License |
+| `health-packages-checkup.jpg` | Blood sample tubes for laboratory testing | [Daniel Dan on Unsplash](https://unsplash.com/photos/a-machine-with-a-few-tubes-yJn0zZdFIwU), free under the Unsplash License |
+| `our-doctor-profile.jpg` | Smiling doctor seated at a clinic desk | [Vitaly Gariev on Unsplash](https://unsplash.com/photos/a-female-doctor-wearing-a-stethoscope-sits-at-her-desk-_zbqco3m7dA), free under the Unsplash License |
