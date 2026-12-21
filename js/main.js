@@ -345,18 +345,18 @@
             };
             const goToNextMobileReview = () => {
                 const cards = mobileReviewCards();
-                if (!mobileReviewQuery.matches || reducedMotionQuery.matches || reviewTouchActive || !reviewViewport || cards.length < 2) return;
+                if (!mobileReviewQuery.matches || reviewTouchActive || !reviewViewport || cards.length < 2) return;
                 currentMobileReview = (currentMobileReview + 1) % cards.length;
                 const target = cards[currentMobileReview];
                 const viewportRect = reviewViewport.getBoundingClientRect();
                 const targetRect = target.getBoundingClientRect();
                 const left = reviewViewport.scrollLeft + targetRect.left - viewportRect.left - (reviewViewport.clientWidth - targetRect.width) / 2;
-                reviewViewport.scrollTo({ left, behavior: 'smooth' });
+                reviewViewport.scrollTo({ left, behavior: reducedMotionQuery.matches ? 'auto' : 'smooth' });
             };
             const syncMobileReviewTimer = () => {
                 if (mobileReviewTimer) window.clearInterval(mobileReviewTimer);
                 mobileReviewTimer = null;
-                if (mobileReviewQuery.matches && !reducedMotionQuery.matches) mobileReviewTimer = window.setInterval(goToNextMobileReview, 3500);
+                if (mobileReviewQuery.matches) mobileReviewTimer = window.setInterval(goToNextMobileReview, 3500);
             };
             if (reviewViewport) {
                 reviewViewport.addEventListener('scroll', syncMobileReviewIndex, { passive: true });
