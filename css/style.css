@@ -35,6 +35,7 @@ img { display: block; max-width: 100%; height: auto; }
 .navbar { min-height: 82px; padding: .45rem 0; }
 .navbar-brand { display: inline-flex; align-items: center; padding: 0; margin: 0; line-height: 0; }
 .mobile-nav-appointment { display: none; }
+.mobile-nav-location { display: none; }
 .jns-logo-mark img { display: block; height: 64px; width: auto; object-fit: contain; }
 .navbar-toggler { padding: .5rem .65rem; border: 1px solid var(--line); border-radius: 10px; }
 .navbar-toggler:focus { box-shadow: 0 0 0 .2rem rgba(22,119,200,.14); }
@@ -104,6 +105,18 @@ img { display: block; max-width: 100%; height: auto; }
 .trust-row { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.6rem; }
 .trust-pill { display: inline-flex; align-items: center; gap: .45rem; padding: .48rem .75rem; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--navy); font-size: .83rem; font-weight: 600; }
 .trust-pill i { color: var(--teal-dark); }
+
+@media (min-width: 992px) {
+    #about-hospital > .container > .row { align-items: stretch !important; }
+    #about-hospital > .container > .row > .col-lg-6:first-child { display: flex; }
+    #about-hospital .intro-image-wrap { width: 100%; height: 100%; min-height: 100%; aspect-ratio: auto; }
+    #about-hospital .intro-image-wrap > .intro-image { height: 100%; aspect-ratio: auto; }
+
+    #diagnostics > .container > .row { align-items: stretch !important; }
+    #diagnostics > .container > .row > .col-lg-5 { display: flex; flex-direction: column; justify-content: center; }
+    #diagnostics > .container > .row > .col-lg-7 { display: flex; }
+    #diagnostics .intro-image { width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; }
+}
 
 .service-card { height: 100%; padding: 1.75rem; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; box-shadow: var(--shadow-sm); transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
 .service-card:hover { transform: translateY(-4px); border-color: rgba(22,119,200,.28); box-shadow: var(--shadow-lg); }
@@ -1723,4 +1736,47 @@ body.clinic-map-open { overflow: hidden; }
     .homepage-image-caption span { font-size: .66rem; }
     .homepage-image-caption h2 { font-size: 1.6rem; }
     .homepage-image-caption p { font-size: .9rem; }
+}
+
+/* Slightly reduce the mobile navigation bar height. */
+@media (max-width: 767.98px) {
+    .site-header .navbar { min-height: 70px; padding-top: .25rem; padding-bottom: .25rem; }
+    .site-header .jns-logo-mark img { height: 50px; }
+    .site-header .mobile-nav-location {
+        display: inline-flex;
+        width: 40px;
+        height: 40px;
+        flex: 0 0 40px;
+        align-items: center;
+        justify-content: center;
+        margin-left: auto;
+        border: 1px solid rgba(22, 119, 200, .15);
+        border-radius: 50%;
+        background: rgba(22, 119, 200, .07);
+        color: var(--primary-dark);
+        font-size: 1.1rem;
+        text-decoration: none;
+        animation: mobile-location-pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes mobile-location-pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.12); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .site-header .mobile-nav-location { animation: none; }
+    }
+    .site-header .mobile-nav-appointment { margin-left: .35rem; margin-right: .35rem; }
+    .site-header .navbar-toggler {
+        display: grid;
+        width: 54px;
+        height: 54px;
+        padding: 0;
+        place-items: center;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+    .site-header .navbar-toggler-icon { width: 24px; height: 24px; background-size: 24px 24px; }
+    .site-header .navbar-toggler:focus { box-shadow: none; }
 }
