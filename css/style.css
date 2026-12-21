@@ -1650,10 +1650,10 @@ body.clinic-map-open { overflow: hidden; }
 }
 /* Further reduce homepage hero height on mobile only. */
 @media (max-width: 767.98px) {
-    body .hero-header { min-height: 580px !important; padding-block: 1.8rem .75rem; }
+    body .hero-header { min-height: 550px !important; padding-block: 1.8rem .75rem; }
 }
 @media (max-width: 420px) {
-    body .hero-header { min-height: 610px !important; padding-block: 1.65rem .7rem; }
+    body .hero-header { min-height: 580px !important; padding-block: 1.65rem .7rem; }
 }
 /* Lift the clinic-hours card slightly within the mobile homepage hero. */
 @media (max-width: 767.98px) {
