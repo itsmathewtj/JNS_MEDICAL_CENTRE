@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Admin Dashboard | JNS Medical Centre</title>
+  <link rel="icon" href="../img/Logo.png">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+
+<body class="dashboard-page">
+  <div class="admin-layout">
+    <div class="sidebar-scrim" id="sidebarScrim"></div>
+    <aside class="sidebar" id="adminSidebar" aria-label="Admin navigation">
+      <a class="sidebar-brand" href="dashboard.html"><img src="../img/Logo.png" alt=""><span><b>JNS Medical
+            Centre</b><small>ADMIN CONSOLE</small></span></a>
+      <p class="sidebar-label">WORKSPACE</p>
+      <nav class="side-nav">
+        <button class="side-link is-active" data-view="dashboard"><span>◫</span>Dashboard</button>
+        <button class="side-link" data-view="reviews"><span>☆</span>Reviews <b class="nav-count"
+            id="reviewNavCount">—</b></button>
+        <button class="side-link" data-view="submissions"><span>▤</span>Form submissions <b class="nav-count"
+            id="submissionNavCount">—</b></button>
+        <button class="side-link" data-view="contact" data-type="contact"><span>✉</span>Contact enquiries</button>
+        <button class="side-link" data-view="homecare" data-type="home_care"><span>⌂</span>Home care enquiries</button>
+        <button class="side-link" data-view="activity"><span>◷</span>Website activity</button>
+      </nav>
+      <div class="sidebar-bottom"><button class="side-link" data-view="settings"><span>⚙</span>Settings</button><button
+          class="side-link logout-link" id="logoutButton"><span>↪</span>Sign out</button></div>
+      <div class="sidebar-status"><i></i><span>Private admin session</span></div>
+    </aside>
+    <main class="admin-main">
+      <header class="admin-topbar"><button class="menu-toggle" id="menuToggle" aria-label="Open navigation">☰</button>
+        <div class="topbar-context"><span class="eyebrow">JNS MEDICAL CENTRE</span><b id="topbarTitle">Dashboard</b>
+        </div>
+        <div class="topbar-actions"><button class="icon-button" id="notificationButton" aria-label="Recent activity">♧<i
+              id="notificationDot"></i></button>
+          <div class="admin-profile"><span class="profile-avatar">A</span><span><b
+                id="adminEmailLabel">Admin</b><small>Administrator</small></span></div>
+        </div>
+      </header>
+      <div class="admin-content">
+        <div class="system-banner" id="systemBanner" hidden></div>
+        <section class="view-panel is-visible" id="view-dashboard">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">OVERVIEW</p>
+              <h1>Good day<span class="heading-period">.</span></h1>
+              <p>Here’s a live overview of website activity and incoming requests.</p>
+            </div><button class="secondary-button" id="refreshButton">↻ <span>Refresh</span></button>
+          </div>
+          <div class="kpi-grid">
+            <article class="kpi-card">
+              <div class="kpi-top"><span>Total reviews</span><i>☆</i></div><strong
+                id="statReviews">—</strong><small>Submitted through the website</small>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-top"><span>Form submissions</span><i>▤</i></div><strong
+                id="statSubmissions">—</strong><small>All enquiry forms</small>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-top"><span>Received today</span><i>◷</i></div><strong
+                id="statToday">—</strong><small>Since local midnight (database time)</small>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-top"><span>Contact enquiries</span><i>✉</i></div><strong
+                id="statContacts">—</strong><small>Contact page requests</small>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-top"><span>Home care enquiries</span><i>⌂</i></div><strong
+                id="statHomecare">—</strong><small>Recorded home care requests</small>
+            </article>
+          </div>
+          <div class="dashboard-grid">
+            <section class="panel chart-panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>Incoming submissions</h2>
+                  <p>Daily count · last 7 days</p>
+                </div><span class="live-tag"><i></i> LIVE DATA</span>
+              </div>
+              <div class="chart" id="submissionsChart" aria-label="Submissions during the last seven days"></div>
+            </section>
+            <section class="panel activity-panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>Recent activity</h2>
+                  <p>Latest recorded events</p>
+                </div><button class="text-button" data-view="activity">View all →</button>
+              </div>
+              <div class="activity-list" id="recentActivity"></div>
+            </section>
+          </div>
+        </section>
+        <section class="view-panel" id="view-reviews">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">PATIENT FEEDBACK</p>
+              <h1>Reviews</h1>
+              <p>Review submissions received through the website.</p>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="table-toolbar"><input class="search-input" id="reviewSearch" type="search"
+                placeholder="Search reviews…"><label>From <input type="date" id="reviewFrom"></label><label>To <input
+                  type="date" id="reviewTo"></label><select id="reviewSort" aria-label="Sort reviews">
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+              </select><button class="secondary-button" id="reviewApply">Apply</button></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Reviewer</th>
+                    <th>Rating</th>
+                    <th>Review</th>
+                    <th>Submitted</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="reviewsTable"></tbody>
+              </table>
+            </div>
+            <div class="table-footer"><span id="reviewsResult">—</span>
+              <div><button class="secondary-button" id="reviewsPrev">Previous</button><button class="secondary-button"
+                  id="reviewsNext">Next</button></div>
+            </div>
+          </div>
+        </section>
+        <section class="view-panel" id="view-submissions">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">INBOX</p>
+              <h1>Form submissions</h1>
+              <p>Manage and track requests submitted on the website.</p>
+            </div><button class="primary-button" id="exportButton">⇩ Export CSV</button>
+          </div>
+          <div class="panel">
+            <div class="table-toolbar"><input class="search-input" id="submissionSearch" type="search"
+                placeholder="Search submissions…"><select id="submissionType">
+                <option value="">All form types</option>
+                <option value="contact">Contact enquiry</option>
+                <option value="appointment">Appointment enquiry</option>
+                <option value="home_care">Home care</option>
+              </select><label>From <input type="date" id="submissionFrom"></label><label>To <input type="date"
+                  id="submissionTo"></label><select id="submissionSort" aria-label="Sort submissions">
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+              </select><button class="secondary-button" id="submissionApply">Apply</button></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Person</th>
+                    <th>Type</th>
+                    <th>Contact</th>
+                    <th>Status</th>
+                    <th>Submitted</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="submissionsTable"></tbody>
+              </table>
+            </div>
+            <div class="table-footer"><span id="submissionsResult">—</span>
+              <div><button class="secondary-button" id="submissionsPrev">Previous</button><button
+                  class="secondary-button" id="submissionsNext">Next</button></div>
+            </div>
+          </div>
+        </section>
+        <section class="view-panel" id="view-contact">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">INBOX · CONTACT</p>
+              <h1>Contact enquiries</h1>
+              <p>Contact requests, using the same submission records.</p>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="table-toolbar"><input class="search-input" id="contactSearch" type="search"
+                placeholder="Search contact enquiries…"><button class="secondary-button"
+                id="contactApply">Search</button></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Person</th>
+                    <th>Contact</th>
+                    <th>Message summary</th>
+                    <th>Status</th>
+                    <th>Submitted</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="contactTable"></tbody>
+              </table>
+            </div>
+            <div class="table-footer"><span id="contactResult">—</span><div><button class="secondary-button" id="contactPrev">Previous</button><button class="secondary-button" id="contactNext">Next</button></div></div>
+          </div>
+        </section>
+        <section class="view-panel" id="view-homecare">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">INBOX · HOME CARE</p>
+              <h1>Home care enquiries</h1>
+              <p>Home care requests, using the same submission records.</p>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="table-toolbar"><input class="search-input" id="homecareSearch" type="search"
+                placeholder="Search home care enquiries…"><button class="secondary-button"
+                id="homecareApply">Search</button></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Person</th>
+                    <th>Contact</th>
+                    <th>Message summary</th>
+                    <th>Status</th>
+                    <th>Submitted</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="homecareTable"></tbody>
+              </table>
+            </div>
+            <div class="table-footer"><span id="homecareResult">—</span><div><button class="secondary-button" id="homecarePrev">Previous</button><button class="secondary-button" id="homecareNext">Next</button></div></div>
+          </div>
+        </section>
+        <section class="view-panel" id="view-activity">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">AUDIT TRAIL</p>
+              <h1>Website activity</h1>
+              <p>Recorded review, enquiry and administrator events.</p>
+            </div><button class="secondary-button" id="activityRefresh">↻ Refresh</button>
+          </div>
+          <div class="panel"><div class="activity-list activity-page-list" id="activityTable"></div><div class="table-footer"><span id="activityResult">—</span><div><button class="secondary-button" id="activityPrev">Previous</button><button class="secondary-button" id="activityNext">Next</button></div></div></div>
+        </section>
+        <section class="view-panel" id="view-settings">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">ADMINISTRATION</p>
+              <h1>Settings</h1>
+              <p>Server-side configuration status. Secret values are never displayed.</p>
+            </div>
+          </div>
+          <div class="panel settings-panel" id="settingsPanel">
+            <div class="loading-line"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+  <dialog class="detail-dialog" id="detailDialog">
+    <div class="dialog-heading">
+      <div>
+        <p class="eyebrow">SUBMISSION DETAILS</p>
+        <h2 id="dialogTitle">Details</h2>
+      </div><button class="icon-button" id="dialogClose" aria-label="Close">×</button>
+    </div>
+    <div id="dialogBody"></div>
+  </dialog>
+  <script src="js/api.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+
+</html>

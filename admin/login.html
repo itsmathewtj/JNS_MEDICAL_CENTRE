@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Admin sign in | JNS Medical Centre</title>
+  <link rel="icon" href="../img/Logo.png">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+
+<body class="login-page">
+  <main class="login-shell">
+    <a class="login-brand" href="../index.html"><img src="../img/Logo.png" alt="JNS Medical Centre"><span><b>JNS Medical
+          Centre</b><small>Secure administration</small></span></a>
+    <section class="login-card" aria-labelledby="loginTitle">
+      <div class="login-icon" aria-hidden="true">✦</div>
+      <p class="eyebrow">Staff access</p>
+      <h1 id="loginTitle">Welcome back</h1>
+      <p class="muted">Sign in to manage website enquiries and reviews.</p>
+      <form id="loginForm" novalidate>
+        <label for="adminEmail">Work email</label>
+        <input id="adminEmail" name="email" type="email" autocomplete="username" required maxlength="254"
+          placeholder="you@clinic.com">
+        <label for="adminPassword">Password</label>
+        <div class="password-wrap"><input id="adminPassword" name="password" type="password"
+            autocomplete="current-password" required><button id="togglePassword" type="button"
+            aria-label="Show password">Show</button></div>
+        <p class="form-error" id="loginError" role="alert" hidden></p>
+        <button class="primary-button login-submit" type="submit"><span>Sign in</span><i
+            aria-hidden="true"></i></button>
+      </form>
+      <p class="login-security"><span aria-hidden="true">⌑</span> Protected staff access · Your session is private</p>
+    </section>
+    <a class="login-back" href="../index.html">← Return to the JNS website</a>
+  </main>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+
+</html>
