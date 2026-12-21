@@ -272,7 +272,7 @@ img { display: block; max-width: 100%; height: auto; }
     .footer-legal-links { gap: 1rem; }
     .legal-content { grid-template-columns: 1fr; }
 }
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce) and (min-width: 768px) {
     *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
     .reveal { opacity: 1; transform: none; }
 }
