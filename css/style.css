@@ -391,6 +391,16 @@ textarea.form-control { min-height: 72px; resize: vertical; }
 .success-dialog h2 { margin: .2rem 0 .55rem; font-size: 2.4rem; }
 .success-dialog p { margin: 0 auto 1.35rem; max-width: 370px; }
 .success-dialog .btn-link { display: block; margin: .4rem auto 0; color: var(--body); }
+/* Contact enquiry confirmation: soft backdrop and a clear, accessible entrance. */
+#contactEnquirySuccess { backdrop-filter: blur(7px); }
+#contactEnquirySuccess .success-dialog { opacity: 0; transform: translateY(22px) scale(.94); transition: opacity .28s ease, transform .42s cubic-bezier(.2,.8,.2,1); }
+#contactEnquirySuccess.is-open .success-dialog { opacity: 1; transform: translateY(0) scale(1); }
+#contactEnquirySuccess.is-open .success-check { animation: contact-success-pop .5s cubic-bezier(.2,.85,.25,1.25) .08s both; }
+@keyframes contact-success-pop { 0% { transform: scale(.72); opacity: .55; } 70% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+    #contactEnquirySuccess, #contactEnquirySuccess .success-dialog { transition: none !important; }
+    #contactEnquirySuccess.is-open .success-check { animation: none !important; }
+}
 .dialog-open { overflow: hidden; }
 .contact-popup-open { overflow: hidden; }
 .contact-popup-overlay { position: fixed; inset: 0; z-index: 2100; display: grid; place-items: center; padding: 18px; background: rgba(8,25,40,.68); opacity: 0; visibility: hidden; pointer-events: none; backdrop-filter: blur(7px); transition: opacity .24s ease, visibility .24s ease; }

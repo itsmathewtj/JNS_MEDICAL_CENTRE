@@ -14,10 +14,12 @@
   <div class="admin-layout">
     <div class="sidebar-scrim" id="sidebarScrim"></div>
     <aside class="sidebar" id="adminSidebar" aria-label="Admin navigation">
-  <a class="sidebar-brand" href="dashboard.html"><span class="brand-symbol" aria-hidden="true">✚</span><span class="brand-copy"><b>JNS Medical Centre</b><small>ADMIN CONSOLE</small></span></a>
+  <a class="sidebar-brand" href="dashboard.html"><img class="brand-logo" src="../img/Logo.png" alt="JNS Medical Centre"><span class="brand-copy"><b>JNS Medical Centre</b><small>ADMIN CONSOLE</small></span></a>
   <p class="sidebar-label">WORKSPACE</p>
   <nav class="side-nav">
     <button class="side-link is-active" data-view="dashboard"><span aria-hidden="true">▦</span><span class="side-link-label">Dashboard</span><b class="nav-pill nav-live">Preview</b></button>
+    <button class="side-link" data-view="patients"><span aria-hidden="true">♙</span><span class="side-link-label">Patients</span><b class="nav-count" id="patientsNavCount">0</b></button>
+    <button class="side-link" data-view="appointments"><span aria-hidden="true">▣</span><span class="side-link-label">Appointments</span><b class="nav-count" id="appointmentsNavCount">0</b></button>
     <button class="side-link" data-view="reviews"><span aria-hidden="true">☆</span><span class="side-link-label">Reviews</span><b class="nav-count" id="reviewNavCount">—</b></button>
     <button class="side-link" data-view="contact" data-type="contact"><span aria-hidden="true">✉</span><span class="side-link-label">Contact enquiries</span><i class="nav-dot" aria-hidden="true"></i></button>
     <button class="side-link" data-view="homecare" data-type="home_care"><span aria-hidden="true">⌂</span><span class="side-link-label">Home care enquiries</span><b class="nav-count">—</b></button>
@@ -46,9 +48,9 @@
   </div>
   <div class="kpi-grid">
     <article class="kpi-card"><div class="kpi-top"><span>Total reviews</span><i>☆</i></div><strong id="statReviews">0</strong><small>Saved reviews</small></article>
-    <article class="kpi-card"><div class="kpi-top"><span>Form submissions</span><i>▤</i></div><strong id="statSubmissions">0</strong><small>Saved in this browser</small></article>
+    <article class="kpi-card"><div class="kpi-top"><span>Appointments</span><i>▤</i></div><strong id="statAppointments">0</strong><small>Website appointment requests</small></article>
     <article class="kpi-card"><div class="kpi-top"><span>Received today</span><i>◷</i></div><strong id="statToday">0</strong><small>Saved today</small></article>
-    <article class="kpi-card"><div class="kpi-top"><span>Contact enquiries</span><i>✉</i></div><strong id="statContacts">0</strong><small>Saved in this browser</small></article>
+    <article class="kpi-card"><div class="kpi-top"><span>Contact enquiries</span><i>✉</i></div><strong id="statContacts">0</strong><small>Website Contact page</small></article>
     <article class="kpi-card"><div class="kpi-top"><span>Home care enquiries</span><i>⌂</i></div><strong id="statHomecare">0</strong><small>Saved in this browser</small></article>
   </div>
   <div class="dashboard-grid">
@@ -57,6 +59,44 @@
   </div>
   <section class="panel recent-panel"><div class="panel-heading"><div><h2>Recent Incoming Activity</h2><p>Items saved from this browser</p></div></div><div class="table-wrap"><table><thead><tr><th>Patient / Name</th><th>Form type</th><th>Contact</th><th>Status</th><th>Submitted</th><th>Actions</th></tr></thead><tbody id="recentTable"></tbody></table></div></section>
 </section>
+        <section class="view-panel" id="view-patients">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">PATIENT DIRECTORY</p>
+              <h1>Patients</h1>
+              <p>Patient records saved in this browser preview.</p>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="table-toolbar"><input class="search-input" id="patientsSearch" type="search" placeholder="Search patients by name, ID, or contact"><button class="secondary-button" id="patientsApply" type="button">Search</button></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Patient ID</th><th>Patient name</th><th>Contact</th><th>Department</th><th>Date of birth</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="patientsTable"></tbody>
+              </table>
+            </div>
+            <div class="table-footer"><span id="patientsResult">0 records</span><div><button class="secondary-button" id="patientsPrev">Previous</button><button class="secondary-button" id="patientsNext">Next</button></div></div>
+          </div>
+        </section>
+        <section class="view-panel" id="view-appointments">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">APPOINTMENT INBOX</p>
+              <h1>Appointments</h1>
+              <p>Requests submitted through appointment forms on the main website.</p>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="table-toolbar"><input class="search-input" id="appointmentsSearch" type="search" placeholder="Search appointment requests"><button class="secondary-button" id="appointmentsApply" type="button">Search</button></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Patient name</th><th>Contact</th><th>Request details</th><th>Status</th><th>Submitted</th><th>Actions</th></tr></thead>
+                <tbody id="appointmentsTable"></tbody>
+              </table>
+            </div>
+            <div class="table-footer"><span id="appointmentsResult">0 records</span><div><button class="secondary-button" id="appointmentsPrev">Previous</button><button class="secondary-button" id="appointmentsNext">Next</button></div></div>
+          </div>
+        </section>
         <section class="view-panel" id="view-reviews">
           <div class="page-heading">
             <div>
@@ -80,7 +120,7 @@
                     <th>Rating</th>
                     <th>Review</th>
                     <th>Submitted</th>
-                    <th></th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody id="reviewsTable"></tbody>
@@ -97,7 +137,7 @@
             <div>
               <p class="eyebrow">CONTACT INBOX</p>
               <h1>Contact enquiries</h1>
-              <p>Contact requests, using the same submission records.</p>
+              <p>Submissions sent through the Contact page form.</p>
             </div>
           </div>
           <div class="panel">
@@ -112,7 +152,7 @@
                     <th>Message summary</th>
                     <th>Status</th>
                     <th>Submitted</th>
-                    <th></th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody id="contactTable"></tbody>

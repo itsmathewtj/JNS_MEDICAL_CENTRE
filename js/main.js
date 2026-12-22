@@ -2,6 +2,16 @@
     'use strict';
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const saveWebsiteAdminRecord = (record) => {
+        try {
+            const saved = JSON.parse(localStorage.getItem('jns-admin-preview-submissions') || '[]');
+            const records = Array.isArray(saved) ? saved : [];
+            localStorage.setItem('jns-admin-preview-submissions', JSON.stringify([record, ...records]));
+            return true;
+        } catch (error) {
+            return false;
+        }
+    };
 
     const installContactPopup = () => {
         const markup = `
@@ -23,7 +33,7 @@
                     </div>
                 </section>
             </div>
-            <div class="contact-popup-success" id="contactPopupSuccess" role="status" aria-live="polite" aria-hidden="true"><div class="contact-success-card" tabindex="-1"><span class="contact-success-icon" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23" fill="none"/><path d="M14 27l8 8 17-18" fill="none"/></svg></span><span class="section-label">Enquiry checked</span><h2>Thank you!</h2><p>Your details are ready. Please call the clinic to complete your enquiry.</p><a href="tel:04812582920">Call 0481 2582920</a></div></div>`;
+            <div class="contact-popup-success" id="contactPopupSuccess" role="status" aria-live="polite" aria-hidden="true"><div class="contact-success-card" tabindex="-1"><span class="contact-success-icon" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23" fill="none"/><path d="M14 27l8 8 17-18" fill="none"/></svg></span><span class="section-label">Enquiry saved in this browser</span><h2>Thank you!</h2><p>Your details appear in the admin preview on this browser. They have not been sent to the clinic inbox; please call to complete your enquiry.</p><a href="tel:04812582920">Call 0481 2582920</a></div></div>`;
         document.body.insertAdjacentHTML('beforeend', markup);
 
         const overlay = document.getElementById('contactPopup');
@@ -130,6 +140,23 @@
             if (invalid.length) {
                 form.querySelector('.contact-popup-error').hidden = false;
                 invalid[0].focus();
+                return;
+            }
+            const popupData = new FormData(form);
+            const appointmentRequest = Boolean(lastTrigger && /\/appointment\.html$/i.test(new URL(lastTrigger.href, window.location.href).pathname));
+            const popupRecord = {
+                id: window.crypto && crypto.randomUUID ? crypto.randomUUID() : `quick-contact-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+                source: appointmentRequest ? 'website-appointment-modal' : 'website-quick-contact-popup',
+                formLabel: appointmentRequest ? 'Book Appointment Modal' : 'Website Quick Contact',
+                type: appointmentRequest ? 'appointment' : 'contact_page',
+                name: String(popupData.get('name') || '').trim(), email: String(popupData.get('email') || '').trim(),
+                contact: String(popupData.get('phone') || '').trim(), message: String(popupData.get('message') || '').trim(),
+                status: 'Pending', createdAt: new Date().toISOString()
+            };
+            if (!saveWebsiteAdminRecord(popupRecord)) {
+                const error = form.querySelector('.contact-popup-error');
+                error.textContent = 'This browser could not save your enquiry. Please call the clinic to complete it.';
+                error.hidden = false;
                 return;
             }
             form.querySelector('.contact-popup-error').hidden = true;
@@ -398,6 +425,12 @@
                     submittedAt: new Date().toISOString()
                 };
                 if (!review.name || !review.text) return;
+                saveWebsiteAdminRecord({
+                    id: window.crypto && crypto.randomUUID ? crypto.randomUUID() : `review-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+                    source: 'website-review-form', formLabel: 'Website Review Form', type: 'review',
+                    name: review.name, rating: review.rating, message: review.text, text: review.text,
+                    status: 'Received', createdAt: review.submittedAt
+                });
                 reviewList.append(makeReviewCard(review));
                 refreshReviewClone();
                 try {
@@ -585,7 +618,28 @@
                     firstInvalid.reportValidity();
                     return;
                 }
+                const data = new FormData(enquiryForm);
+                const isContactPage = enquiryForm.id === 'contactEnquiryForm';
+                const formRecord = {
+                    id: window.crypto && crypto.randomUUID ? crypto.randomUUID() : `website-form-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+                    source: isContactPage ? 'website-contact-page' : 'website-appointment-homepage-form',
+                    formLabel: isContactPage ? 'Website Contact Page' : 'Homepage Appointment Enquiry',
+                    type: isContactPage ? 'contact_page' : 'appointment',
+                    name: String(data.get('name') || '').trim(), email: String(data.get('email') || '').trim(),
+                    contact: String(data.get('phone') || '').trim(), department: String(data.get('department') || '').trim(),
+                    enquiryType: String(data.get('enquiryType') || '').trim(), subject: String(data.get('subject') || '').trim(),
+                    message: String(data.get('message') || '').trim(), status: 'Pending', createdAt: new Date().toISOString()
+                };
+                if (!saveWebsiteAdminRecord(formRecord)) {
+                    if (errorSummary) {
+                        errorSummary.textContent = 'This browser could not save the enquiry to its local admin preview. Please call the clinic to complete your enquiry.';
+                        errorSummary.hidden = false;
+                    }
+                    return;
+                }
                 if (errorSummary) errorSummary.hidden = true;
+                const successDescription = successDialog.querySelector('#contactSuccessDescription, #homeSuccessDescription');
+                if (successDescription) successDescription.textContent = 'Your form submission is saved in this browser preview for admin review. It has not been sent to the clinic inbox; please call the clinic to complete your enquiry.';
                 successDialog.classList.add('is-open');
                 successDialog.setAttribute('aria-hidden', 'false');
                 document.body.classList.add('dialog-open');

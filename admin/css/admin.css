@@ -97,6 +97,7 @@ body{font-family:'Roboto',Arial,sans-serif}
 .sidebar-brand{gap:11px;padding:8px 7px 17px}
 .brand-symbol{display:grid;width:34px;height:34px;flex:0 0 34px;place-items:center;border-radius:10px;background:linear-gradient(145deg,#58e4dc,#168fb2);box-shadow:0 5px 13px rgba(44,204,208,.2);color:#103e54;font-size:24px;font-weight:800;line-height:1}
 .brand-copy{min-width:0}.brand-copy b{font-size:12px;white-space:nowrap}.brand-copy small{display:inline-block;margin-top:5px;padding:3px 6px;border:1px solid rgba(57,200,207,.22);border-radius:5px;background:rgba(24,166,177,.15);color:#64d1d0;font-size:7px;letter-spacing:.08em}
+.sidebar-brand .brand-logo{display:block;width:35px;height:35px;flex:0 0 35px;padding:2px;border-radius:9px;background:#fff;object-fit:contain}
 .side-link{gap:10px;padding:0 9px;font-size:11px}.side-link>span:first-child{width:17px;flex:0 0 17px;color:#a8c7d0;font-size:15px}.side-link .side-link-label{width:auto;flex:1;color:inherit;text-align:left;font-size:11px}
 .side-link.is-active{min-height:34px;border-radius:7px;box-shadow:0 0 0 1px rgba(49,219,216,.18),0 0 14px rgba(27,195,202,.2)}
 .nav-pill{margin-left:auto;padding:3px 6px;border-radius:20px;background:rgba(26,46,58,.42);color:#f0bd65;font-size:8px;font-weight:700}.nav-live{background:rgba(84,220,183,.14);color:#a9f4dc}.nav-live::before{display:inline-block;width:5px;height:5px;margin-right:4px;border-radius:50%;background:#52d9b3;content:""}.nav-dot{width:6px;height:6px;margin-left:auto;border-radius:50%;background:#438de9}
@@ -120,6 +121,28 @@ body.dashboard-page{background:#f7f9fb;color:#344657}
 .side-nav{gap:3px}.side-link{min-height:36px;padding:0 11px;border-radius:8px;color:#455968;font-size:11px}
 .side-link>span:first-child{color:#728591}.side-link .side-link-label{font-size:11px}
 .side-link:hover{background:#f2f7f9;color:#183247}
+
+/* Sidebar styling based on the latest dark navy reference */
+.sidebar{inset:0 auto 0 0;width:264px;padding:22px 15px 15px;border:0;border-right:1px solid rgba(185,224,239,.14);border-radius:0;background:linear-gradient(160deg,#102b49 0%,#12395b 58%,#102e4d 100%);box-shadow:none}
+.sidebar-brand{flex-direction:column;gap:7px;margin:0 0 18px;padding:8px 6px 17px;border-bottom:1px solid rgba(205,231,243,.12);color:#fff;text-align:center}
+.sidebar-brand .brand-logo{width:49px;height:49px;flex-basis:49px;padding:0;border:0;border-radius:0;background:transparent;object-fit:contain}
+.sidebar-brand .brand-copy{display:grid;justify-items:center}
+.sidebar-brand b{color:#f7fbff;font-size:13px}
+.sidebar-brand small{margin-top:5px;padding:3px 7px;border:1px solid rgba(191,226,241,.22);border-radius:12px;background:rgba(207,235,248,.12);color:#c0d9e7;font-size:8px;letter-spacing:.08em}
+.sidebar-label{margin-left:10px;color:#90aabd}
+.side-link{min-height:36px;border-color:transparent;border-radius:7px;color:#cfdeea}
+.side-link>span:first-child{color:#a9bfd0}
+.side-link:hover{background:rgba(205,231,243,.1);color:#fff}
+.side-link.is-active{border-color:rgba(49,207,194,.32);background:linear-gradient(100deg,#087f88,#146781);color:#fff;box-shadow:0 4px 12px rgba(3,20,34,.2)}
+.side-link.is-active>span:first-child{color:#fff}
+.sidebar-account{border-color:rgba(210,232,243,.18);background:linear-gradient(145deg,rgba(222,239,249,.14),rgba(191,220,237,.08));box-shadow:0 6px 18px rgba(3,20,34,.16)}
+.sidebar-account .account-avatar{border-color:rgba(255,255,255,.32);background:linear-gradient(145deg,#e8f4fb,#b6cede);color:#17466a}
+.sidebar-account .account-copy b{color:#f5faff}
+.sidebar-account .account-copy small{color:#b8cbd9}
+.sidebar-account .account-copy em{color:#63dcb3}
+.sidebar-account .account-copy em i{background:#45d6a8}
+.sidebar-account .logout-button{border-color:rgba(213,233,244,.2);background:rgba(222,239,249,.1);color:#e7f1f7}
+.sidebar-account .logout-button:hover{border-color:rgba(213,233,244,.34);background:rgba(222,239,249,.17);color:#fff}
 .side-link.is-active{border-color:#4fc8ce;background:linear-gradient(105deg,#175a78,#218da0);color:#fff;box-shadow:0 4px 12px rgba(26,113,138,.17)}
 .side-link.is-active>span:first-child{color:#fff}.nav-pill{background:#e6f6f6;color:#2c7d89}.nav-live{background:#d9f5ef;color:#227b6c}.nav-dot{background:#428ce8}
 .side-link-unavailable{cursor:default;opacity:.9}.side-link-unavailable:hover{background:transparent;color:#455968}
@@ -160,3 +183,316 @@ th{padding:9px 8px;background:#f8fafb;color:#71808b;font-size:8px}td{padding:10p
 @media(max-width:600px){.modal-form{grid-template-columns:1fr}.modal-field:nth-child(n){grid-column:auto}.action-dialog{padding:17px}}
 @media(min-width:761px){.sidebar{width:230px}.admin-main{margin-left:230px}}
 @media(max-width:760px){.sidebar{width:230px}}
+
+/* Admin account card matched to the white dashboard cards */
+.sidebar-account{border-color:#dce8ef;background:#fff;box-shadow:0 8px 28px rgba(24,50,71,.07);transition:box-shadow .2s ease,transform .2s ease}
+.sidebar-account:hover{box-shadow:0 7px 16px rgba(37,99,235,.12);transform:translateY(-1px)}
+.sidebar-account .account-avatar{border:1px solid #bfdbfe;background:linear-gradient(145deg,#fff,#eff6ff);color:#2563eb;box-shadow:0 2px 7px rgba(30,64,175,.1)}
+.sidebar-account .account-copy b{color:#1e293b}.sidebar-account .account-copy small{color:#64748b}.sidebar-account .account-copy em{color:#2563eb}.sidebar-account .account-copy em i{background:#38bdf8;box-shadow:0 0 0 2px rgba(56,189,248,.13)}
+.sidebar-account .logout-button{border-color:#dbe5f0;background:linear-gradient(145deg,#fff,#f5faff);color:#1e40af;transition:background .18s ease,border-color .18s ease}.sidebar-account .logout-button:hover{border-color:#93c5fd;background:#eff6ff;color:#1e40af}
+
+/* Pure white sidebar surface */
+.sidebar{background:#fff;border-right-color:#e2e8ed}
+.sidebar-brand{border-bottom-color:#edf0f3}
+.sidebar-brand b{color:#183247}
+.sidebar-brand small{border-color:#bfe8ef;background:#e5f7fa;color:#16809a}
+.sidebar-label{color:#80909b}
+.side-link{color:#455968}
+.side-link>span:first-child{color:#728591}
+.side-link:hover{background:#f2f7f9;color:#183247}
+.side-link.is-active{color:#fff}
+.side-link.is-active>span:first-child{color:#fff}
+.sidebar-brand .brand-logo{padding:0;border-radius:0;background:transparent;box-shadow:none}
+
+/* Cleaner, more expressive sidebar navigation */
+.side-nav{gap:6px}
+.side-link{min-height:42px;gap:11px;padding:0 10px;border:1px solid transparent;border-radius:9px;color:#344f61;font-size:12px;font-weight:600;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease,box-shadow .18s ease}
+.side-link>span:first-child{display:grid;width:28px;height:28px;flex:0 0 28px;place-items:center;border:1px solid #dceaf1;border-radius:8px;background:linear-gradient(145deg,#f7fbfe,#e8f3f8);color:#2878a8;font-size:15px;line-height:1}
+.side-link .side-link-label{font-size:12px;font-weight:600}
+.side-link:hover{transform:translateX(2px);border-color:#d9e9f1;background:#f1f8fc;color:#145d8d}
+.side-link:hover>span:first-child{border-color:#c7e2ee;background:#e4f3fa;color:#126da9}
+.side-link.is-active{border-color:#57c9d0;background:linear-gradient(105deg,#176b8d,#2295a6);color:#fff;box-shadow:0 5px 14px rgba(25,120,151,.18)}
+.side-link.is-active>span:first-child{border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.14);color:#fff}
+.side-link.is-active .nav-pill{background:#e2fbf6;color:#168b7c}
+.nav-count{font-size:10px;font-weight:700}
+.sidebar{padding-top:18px}
+.sidebar-brand{margin-bottom:16px;padding-bottom:15px}
+.sidebar-label{display:flex;align-items:center;gap:8px;margin:0 10px 10px;font-size:9px;font-weight:800;letter-spacing:.13em}
+.sidebar-label::after{height:1px;flex:1;background:linear-gradient(90deg,#dce8ef,transparent);content:""}
+.side-nav{gap:5px}
+.side-link{position:relative;min-height:43px;padding-right:11px}
+.side-link:not(.is-active)::before{position:absolute;left:0;width:3px;height:0;border-radius:0 3px 3px 0;background:#55b9d0;content:"";transition:height .18s ease}
+.side-link:not(.is-active):hover::before{height:20px}
+.side-link.is-active{box-shadow:0 5px 14px rgba(25,120,151,.17),inset 0 1px rgba(255,255,255,.12)}
+.side-link.is-active::after{width:6px;height:6px;margin-left:2px;border-radius:50%;background:#77e4ce;box-shadow:0 0 0 3px rgba(119,228,206,.14);content:""}
+.side-link.is-active .nav-pill{margin-left:auto}
+.sidebar-account{margin: auto 0 0;padding:11px;border-radius:12px}
+.sidebar-account .logout-button{min-height:27px;border-radius:7px;font-size:9px}
+.patient-intake-dialog{width:min(980px,calc(100vw - 36px));max-width:none;max-height:calc(100dvh - 36px);overflow:auto;padding:18px 20px 0;border-color:#dce5eb;border-radius:13px;box-shadow:0 24px 80px rgba(19,43,61,.26)}
+.patient-intake-dialog .dialog-heading{position:relative;margin:0 -20px 14px;padding:0 20px 13px;border-bottom:1px solid #e8edf1}
+.patient-intake-dialog .dialog-heading .eyebrow{display:inline-block;margin:0 0 8px;padding:4px 8px;border-radius:12px;background:#e5f7f5;color:#278987;font-size:8px;letter-spacing:.04em}
+.patient-intake-dialog .dialog-heading h2{font-size:19px}
+.patient-intake-dialog .dialog-heading::after{display:block;margin-top:5px;color:#71808b;font-size:10px;content:"Create a comprehensive medical admission, enquiry, or consultation record. Fields marked with * are required."}
+.patient-intake-form{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 11px;margin:0 0 14px}
+.patient-intake-form .intake-section-title{grid-column:1/-1;margin:3px 0 0;color:#71818c;font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.patient-intake-form .modal-field{min-width:0;gap:4px;color:#344c5c;font-size:9px;font-weight:700}
+.patient-intake-form .modal-field i{color:#d94b4b;font-style:normal}
+.patient-intake-form .modal-field input,.patient-intake-form .modal-field select,.patient-intake-form .modal-field textarea{min-height:30px;padding:6px 8px;border-color:#dce5eb;border-radius:6px;background:#fff;font-size:9px}
+.patient-intake-form .modal-field textarea{resize:vertical}
+.patient-intake-form .intake-full{grid-column:1/-1}
+.patient-intake-form .intake-wide,.patient-intake-form .intake-vitals{grid-column:span 2}
+.patient-intake-form .intake-gender{display:flex;align-items:center;gap:9px;margin:0;padding:0;border:0}
+.patient-intake-form .intake-gender legend{float:left;margin:0 5px 0 0;color:#344c5c;font-size:9px;font-weight:700}
+.patient-intake-form .intake-gender label{display:inline-flex;align-items:center;gap:3px;color:#435969;font-size:9px;font-weight:500}
+.patient-intake-form .intake-gender input,.patient-intake-form .intake-confirm input{width:12px;height:12px;min-height:0;margin:0;accent-color:#168b91}
+.patient-intake-form .intake-gender input[type=radio],.patient-intake-form .intake-confirm input[type=checkbox]{flex:0 0 12px;padding:0;border:0;border-radius:0;background:transparent;appearance:auto}
+.patient-intake-form .intake-vitals>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.patient-intake-form .intake-vitals>div label{display:grid;gap:3px;color:#6c7f8b;font-size:8px;font-weight:500}
+.patient-intake-form .intake-confirm{grid-column:1/-1;display:flex;align-items:center;gap:6px;margin-top:1px;color:#536774;font-size:9px}
+.patient-intake-dialog .action-dialog-actions{position:sticky;bottom:0;margin:0 -20px;padding:10px 20px;border-top:1px solid #e8edf1;background:rgba(255,255,255,.97)}
+.patient-intake-dialog .action-dialog-ok{min-height:31px;border-radius:7px;background:#178c86;font-size:10px}
+.patient-intake-dialog .action-dialog-ok:hover{background:#11746f}
+@media(max-width:720px){.patient-intake-form{grid-template-columns:repeat(2,minmax(0,1fr))}.patient-intake-form .intake-full{grid-column:1/-1}.patient-intake-form .intake-wide,.patient-intake-form .intake-vitals{grid-column:1/-1}}
+@media(max-width:480px){.patient-intake-dialog{width:calc(100vw - 20px);max-height:calc(100dvh - 20px);padding:15px 13px 0}.patient-intake-dialog .dialog-heading{margin:0 -13px 12px;padding:0 13px 11px}.patient-intake-form{grid-template-columns:1fr;gap:8px}.patient-intake-form .intake-full,.patient-intake-form .intake-wide,.patient-intake-form .intake-vitals{grid-column:1}.patient-intake-form .intake-vitals>div{grid-template-columns:repeat(2,minmax(0,1fr))}.patient-intake-form .intake-gender{flex-wrap:wrap}.patient-intake-dialog .action-dialog-actions{margin:0 -13px;padding:9px 13px}}
+.record-view-dialog,.record-edit-dialog{width:min(760px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 32px);overflow:auto;padding:23px;border:1px solid #d9e6ee;border-radius:16px;box-shadow:0 24px 80px rgba(22,48,69,.25)}
+.record-view-dialog .dialog-heading,.record-edit-dialog .dialog-heading{margin-bottom:16px}
+.record-view-dialog .dialog-heading .eyebrow,.record-edit-dialog .dialog-heading .eyebrow{margin-bottom:7px;color:#0b9996}
+.record-view-dialog .dialog-heading h2,.record-edit-dialog .dialog-heading h2{font-size:21px}
+.record-detail-content{display:grid;gap:17px}
+.record-detail-summary{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #dceaf1;border-radius:12px;background:linear-gradient(120deg,#f1f9fc,#f5fbfa)}
+.record-detail-avatar{display:grid;width:42px;height:42px;flex:0 0 42px;place-items:center;border:1px solid #cde6ef;border-radius:13px;background:#fff;color:#1677a8;font-size:17px;font-weight:800}
+.record-detail-summary>div{min-width:0;flex:1}
+.record-detail-summary h3{margin:0;color:#18384e;font-size:15px}
+.record-detail-summary p{margin:4px 0 0;color:#738794;font-size:10px}
+.record-detail-summary .status-badge{white-space:nowrap}
+.record-detail-section{display:grid;gap:8px}
+.record-detail-section h4{margin:0;color:#526a79;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+.record-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.record-detail{min-width:0;padding:10px 12px;border:1px solid #e2eaf0;border-radius:9px;background:#fbfdfe}
+.record-detail b{margin-bottom:5px;color:#8294a0;font-size:8px;letter-spacing:.07em}
+.record-detail p{color:#304c60;font-size:11px;line-height:1.5}
+.record-detail-wide{grid-column:1/-1}
+.record-view-dialog .action-dialog-actions,.record-edit-dialog .action-dialog-actions{margin-top:17px;padding-top:13px;border-top:1px solid #e8eef2}
+.record-view-dialog .action-dialog-ok,.record-edit-dialog .action-dialog-ok{min-height:38px;border-radius:8px;background:linear-gradient(110deg,#1677c8,#12a6a1)}
+.record-edit-dialog .modal-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:13px}
+.record-edit-dialog .record-edit-wide{grid-column:1/-1}
+.record-edit-dialog .modal-field input,.record-edit-dialog .modal-field select,.record-edit-dialog .modal-field textarea{min-height:38px;font-size:11px}
+@media(max-width:560px){.record-view-dialog,.record-edit-dialog{width:calc(100vw - 18px);max-height:calc(100dvh - 18px);padding:16px;border-radius:12px}.record-view-dialog .dialog-heading h2,.record-edit-dialog .dialog-heading h2{font-size:18px}.record-detail-grid,.record-edit-dialog .modal-form{grid-template-columns:1fr}.record-detail-wide,.record-edit-dialog .record-edit-wide{grid-column:1}.record-detail-summary{align-items:flex-start;flex-wrap:wrap}.record-detail-summary .status-badge{margin-left:54px}}
+
+/* Compact patient dialogs: fit more information without wasted vertical space */
+.patient-intake-dialog{width:min(1120px,calc(100vw - 44px));max-height:calc(100dvh - 44px);padding:14px 18px 0;border-radius:11px}
+.patient-intake-dialog .dialog-heading{margin:0 -18px 9px;padding:0 18px 9px}
+.patient-intake-dialog .dialog-heading .eyebrow{margin-bottom:5px;padding:3px 7px}
+.patient-intake-dialog .dialog-heading h2{font-size:17px}
+.patient-intake-dialog .dialog-heading::after{margin-top:3px;font-size:9px}
+.patient-intake-form{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 9px;margin-bottom:8px}
+.patient-intake-form .intake-section-title{margin-top:2px;font-size:8px}
+.patient-intake-form .modal-field{gap:3px;font-size:8px}
+.patient-intake-form .modal-field input,.patient-intake-form .modal-field select,.patient-intake-form .modal-field textarea{min-height:27px;padding:4px 7px;font-size:9px}
+.patient-intake-form .intake-full{grid-column:1/-1}
+.patient-intake-form .intake-wide{grid-column:span 2}
+.patient-intake-form .intake-vitals{grid-column:span 3}
+.patient-intake-form .intake-vitals>div{gap:5px}
+.patient-intake-form .intake-vitals>div label{font-size:7px}
+.patient-intake-dialog .action-dialog-actions{margin:0 -18px;padding:7px 18px}
+.patient-intake-dialog .action-dialog-ok{min-height:32px;border-radius:7px;background:linear-gradient(110deg,#1677c8,#12a6a1);font-size:10px}
+.patient-intake-dialog .action-dialog-ok:hover{background:linear-gradient(110deg,#105f9e,#0c8e8c)}
+.record-view-dialog,.record-edit-dialog{width:min(1020px,calc(100vw - 44px));padding:20px;border-radius:14px}
+.record-detail-content{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.record-detail-summary{grid-column:1/-1;padding:11px 13px}
+.record-detail-section{align-content:start;gap:6px;padding:10px;border:1px solid #e6edf2;border-radius:10px;background:#fff}
+.record-detail-grid{gap:6px}
+.record-detail{padding:8px 10px}
+.record-edit-dialog .modal-form{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px}
+.record-edit-dialog .record-edit-wide{grid-column:span 2}
+.record-edit-dialog .modal-field{gap:4px}
+.record-edit-dialog .modal-field input,.record-edit-dialog .modal-field select,.record-edit-dialog .modal-field textarea{min-height:33px;padding:6px 8px;font-size:10px}
+@media(max-width:900px){.patient-intake-form{grid-template-columns:repeat(3,minmax(0,1fr))}.patient-intake-form .intake-vitals{grid-column:span 3}.record-view-dialog,.record-edit-dialog{width:min(900px,calc(100vw - 32px))}.record-edit-dialog .modal-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.patient-intake-form{grid-template-columns:repeat(2,minmax(0,1fr))}.patient-intake-form .intake-full,.patient-intake-form .intake-vitals{grid-column:1/-1}.patient-intake-form .intake-wide{grid-column:span 2}.patient-intake-form .intake-vitals>div{grid-template-columns:repeat(4,minmax(0,1fr))}.record-detail-content{grid-template-columns:1fr}.record-detail-summary{grid-column:1}.record-view-dialog,.record-edit-dialog{width:calc(100vw - 20px);max-height:calc(100dvh - 20px);padding:15px}.record-edit-dialog .modal-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.patient-intake-form{grid-template-columns:1fr}.patient-intake-form .intake-full,.patient-intake-form .intake-wide,.patient-intake-form .intake-vitals{grid-column:1}.patient-intake-form .intake-vitals>div{grid-template-columns:repeat(2,minmax(0,1fr))}.record-edit-dialog .modal-form{grid-template-columns:1fr}.record-edit-dialog .record-edit-wide{grid-column:1}}
+
+/* Final compact intake layout */
+.patient-intake-dialog{width:min(1120px,calc(100vw - 40px));max-height:calc(100dvh - 36px);overflow-y:auto;padding:11px 16px 0}
+.patient-intake-dialog .dialog-heading{margin:0 -16px 6px;padding:0 16px 7px}
+.patient-intake-dialog .dialog-heading .eyebrow{margin-bottom:3px}
+.patient-intake-dialog .dialog-heading h2{font-size:16px}
+.patient-intake-dialog .dialog-heading::after{margin-top:2px;font-size:8px}
+.patient-intake-form{gap:4px 8px;margin-bottom:5px}
+.patient-intake-form .intake-section-title{margin-top:1px;font-size:7px;line-height:1.2}
+.patient-intake-form .modal-field{gap:2px;font-size:7px;line-height:1.2}
+.patient-intake-form .modal-field input,.patient-intake-form .modal-field select,.patient-intake-form .modal-field textarea{min-height:24px;padding:3px 6px;font-size:8px}
+.patient-intake-form .modal-field textarea{min-height:30px}
+.patient-intake-form .intake-full{grid-column:span 3}
+.patient-intake-form .intake-address{grid-column:span 4}
+.patient-intake-form .intake-wide{grid-column:span 2}
+.patient-intake-form .intake-history{grid-column:span 3}
+.patient-intake-form .intake-vitals{grid-column:span 3}
+.patient-intake-form .intake-confirm{font-size:8px}
+.patient-intake-dialog .action-dialog-actions{margin:0 -16px;padding:6px 16px}
+.patient-intake-dialog .action-dialog-ok{background:linear-gradient(110deg,#1677c8,#12a6a1)}
+@media(max-width:900px){.patient-intake-form .intake-full,.patient-intake-form .intake-address{grid-column:1/-1}.patient-intake-form .intake-history{grid-column:span 3}}
+@media(max-width:650px){.patient-intake-form .intake-full,.patient-intake-form .intake-address,.patient-intake-form .intake-history{grid-column:1/-1}.patient-intake-dialog{width:calc(100vw - 20px);max-height:calc(100dvh - 20px);padding:10px 12px 0}.patient-intake-dialog .dialog-heading{margin:0 -12px 6px;padding:0 12px 7px}.patient-intake-dialog .action-dialog-actions{margin:0 -12px;padding:6px 12px}}
+.record-view-dialog,.record-edit-dialog{width:min(1120px,calc(100vw - 44px));max-height:calc(100dvh - 36px);overflow-y:auto;padding:15px 18px;border-radius:13px}
+.record-view-dialog .dialog-heading,.record-edit-dialog .dialog-heading{margin-bottom:9px}
+.record-view-dialog .dialog-heading .eyebrow,.record-edit-dialog .dialog-heading .eyebrow{margin-bottom:3px;font-size:8px}
+.record-view-dialog .dialog-heading h2,.record-edit-dialog .dialog-heading h2{font-size:17px}
+.record-detail-content{gap:8px}
+.record-detail-summary{gap:9px;padding:8px 11px;border-radius:9px}
+.record-detail-avatar{width:34px;height:34px;flex-basis:34px;border-radius:10px;font-size:14px}
+.record-detail-summary h3{font-size:12px}.record-detail-summary p{margin-top:2px;font-size:9px}
+.record-detail-section{gap:4px;padding:7px 8px;border-radius:8px}
+.record-detail-section h4{font-size:8px}
+.record-detail-grid{gap:4px}
+.record-detail{padding:6px 8px;border-radius:7px}
+.record-detail b{margin-bottom:3px;font-size:7px}
+.record-detail p{font-size:9px;line-height:1.35}
+.record-view-dialog .action-dialog-actions,.record-edit-dialog .action-dialog-actions{margin-top:9px;padding-top:8px}
+.record-view-dialog .action-dialog-ok,.record-edit-dialog .action-dialog-ok{min-height:32px;font-size:10px}
+.record-edit-dialog .action-dialog-copy{font-size:10px;line-height:1.4}
+.record-edit-dialog .modal-form{gap:6px 8px;margin-top:8px}
+.record-edit-dialog .modal-field{gap:3px;font-size:8px}
+.record-edit-dialog .modal-field input,.record-edit-dialog .modal-field select,.record-edit-dialog .modal-field textarea{min-height:29px;padding:4px 7px;font-size:9px}
+.record-edit-dialog .modal-field textarea{min-height:36px}
+@media(max-width:650px){.record-view-dialog,.record-edit-dialog{width:calc(100vw - 20px);max-height:calc(100dvh - 20px);padding:13px}.record-detail-content{grid-template-columns:1fr}.record-detail-summary{grid-column:1}.record-edit-dialog .modal-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.record-edit-dialog .modal-form{grid-template-columns:1fr}.record-edit-dialog .record-edit-wide{grid-column:1}}
+
+/* Readable type scale for patient record dialogs */
+.patient-intake-dialog,.record-view-dialog,.record-edit-dialog{scrollbar-width:thin;scrollbar-color:#b7ccd8 transparent}
+.patient-intake-dialog .dialog-heading .eyebrow{font-size:9px}
+.patient-intake-dialog .dialog-heading h2{font-size:20px}
+.patient-intake-dialog .dialog-heading::after{font-size:10px;line-height:1.45}
+.patient-intake-form{gap:7px 10px;margin-bottom:8px}
+.patient-intake-form .intake-section-title{margin-top:3px;font-size:9px;line-height:1.3}
+.patient-intake-form .modal-field{gap:4px;font-size:10px;line-height:1.3}
+.patient-intake-form .modal-field input,.patient-intake-form .modal-field select,.patient-intake-form .modal-field textarea{min-height:31px;padding:5px 8px;font-size:10px}
+.patient-intake-form .modal-field textarea{min-height:38px}
+.patient-intake-form .intake-vitals>div label{font-size:9px}
+.patient-intake-form .intake-confirm{font-size:9px}
+.patient-intake-dialog .action-dialog-ok{min-height:36px;font-size:11px}
+.record-view-dialog .dialog-heading h2,.record-edit-dialog .dialog-heading h2{font-size:20px}
+.record-detail-summary{padding:10px 12px}
+.record-detail-summary h3{font-size:14px}
+.record-detail-summary p{font-size:10px;line-height:1.4}
+.record-detail-section{gap:6px;padding:9px 10px}
+.record-detail-section h4{font-size:9px}
+.record-detail-grid{gap:6px}
+.record-detail{padding:8px 10px}
+.record-detail b{margin-bottom:4px;font-size:8px}
+.record-detail p{font-size:11px;line-height:1.45}
+.record-edit-dialog .modal-form{gap:8px 10px}
+.record-edit-dialog .modal-field{gap:4px;font-size:10px}
+.record-edit-dialog .modal-field input,.record-edit-dialog .modal-field select,.record-edit-dialog .modal-field textarea{min-height:35px;padding:6px 8px;font-size:11px}
+.record-edit-dialog .modal-field textarea{min-height:42px}
+@media(max-width:650px){.patient-intake-form{gap:8px}.patient-intake-form .intake-section-title{margin-top:5px}.record-detail-section{padding:8px}.record-detail p{font-size:10px}}
+
+/* Table column alignment across dashboard and inbox views */
+#view-dashboard .recent-panel .table-wrap table{min-width:900px;table-layout:fixed}
+#view-dashboard .recent-panel th:nth-child(1){width:18%}#view-dashboard .recent-panel th:nth-child(2){width:18%}#view-dashboard .recent-panel th:nth-child(3){width:14%}#view-dashboard .recent-panel th:nth-child(4){width:12%}#view-dashboard .recent-panel th:nth-child(5){width:17%}#view-dashboard .recent-panel th:nth-child(6){width:21%}
+#view-contact .table-wrap table,#view-homecare .table-wrap table,#view-patients .table-wrap table{table-layout:fixed}
+#view-appointments .table-wrap table{min-width:900px;table-layout:fixed}
+#view-appointments th:nth-child(1){width:15%}#view-appointments th:nth-child(2){width:20%}#view-appointments th:nth-child(3){width:22%}#view-appointments th:nth-child(4){width:11%}#view-appointments th:nth-child(5){width:15%}#view-appointments th:nth-child(6){width:17%}
+#view-contact .table-wrap table,#view-homecare .table-wrap table{min-width:820px}
+#view-contact th:nth-child(1),#view-homecare th:nth-child(1){width:15%}#view-contact th:nth-child(2),#view-homecare th:nth-child(2){width:17%}#view-contact th:nth-child(3),#view-homecare th:nth-child(3){width:22%}#view-contact th:nth-child(4),#view-homecare th:nth-child(4){width:11%}#view-contact th:nth-child(5),#view-homecare th:nth-child(5){width:16%}#view-contact th:nth-child(6),#view-homecare th:nth-child(6){width:19%}
+#view-patients .table-wrap table{min-width:920px}
+#view-patients th:nth-child(1){width:14%}#view-patients th:nth-child(2){width:20%}#view-patients th:nth-child(3){width:13%}#view-patients th:nth-child(4){width:14%}#view-patients th:nth-child(5){width:12%}#view-patients th:nth-child(6){width:9%}#view-patients th:nth-child(7){width:18%}
+.table-wrap th,.table-wrap td{vertical-align:middle}
+.table-wrap td:last-child{white-space:nowrap}
+.table-wrap .row-action{min-width:43px;min-height:28px;margin-right:5px;padding:4px 8px;text-align:center}
+.table-wrap .row-action:last-child{margin-right:0}
+td.enquiry-summary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Keep wide tables scrollable inside their panel, never at page level */
+html,body.dashboard-page,.admin-layout,.admin-main,.admin-content,.view-panel,.panel,.table-wrap{min-width:0;max-width:100%}
+html,body.dashboard-page{overflow-x:clip}
+.admin-main{width:calc(100% - 230px)}
+.table-wrap{width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#c5d5df transparent}
+.table-wrap table{max-width:none}
+@media(max-width:760px){.admin-main{width:100%}}
+
+/* Responsive finish: retain controls and contain overflow at every viewport. */
+@media (min-width:761px) and (max-width:1100px){
+  .sidebar{width:216px;padding-left:12px;padding-right:12px}
+  .admin-main{width:calc(100% - 216px);margin-left:216px}
+  .admin-content{padding-left:22px;padding-right:22px}
+  .kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .dashboard-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:900px){
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dashboard-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px){
+  .sidebar{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .admin-main{width:100%;margin-left:0}
+  .admin-topbar{display:grid;height:auto;min-height:62px;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;padding:9px 12px}
+  .menu-toggle{display:grid;width:40px;height:40px;place-items:center;touch-action:manipulation}
+  .topbar-context{min-width:0;margin:0}
+  .topbar-context>b{overflow-wrap:anywhere}
+  .topbar-actions{display:grid;grid-column:1/-1;grid-template-columns:minmax(0,1fr) 38px auto 38px;gap:7px;width:100%;min-width:0}
+  .admin-search{display:flex;width:auto;min-width:0;height:38px}
+  .admin-search input{width:100%;min-width:0;font-size:11px}
+  .notification-button{display:grid;width:38px;height:38px}
+  .header-action{display:inline-flex;min-height:38px;padding:0 8px;font-size:10px}
+  .admin-profile{display:flex;margin:0;justify-content:center}
+  .admin-profile>span:last-child{display:block}
+  .admin-profile .profile-avatar{width:36px;height:36px}
+  .admin-content{width:100%;padding:18px 12px 28px}
+  .page-heading{align-items:flex-start;flex-wrap:wrap;gap:10px}
+  .page-heading h1{font-size:clamp(19px,5vw,25px);overflow-wrap:anywhere}
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .kpi-card{min-width:0}
+  .dashboard-grid{grid-template-columns:minmax(0,1fr)}
+  .panel,.view-panel,.table-wrap{min-width:0;max-width:100%}
+  .table-wrap{width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  .table-wrap table{width:max-content;min-width:650px}
+  .table-wrap .row-action{min-height:40px;min-width:44px;padding:7px 9px;margin-right:5px}
+  .table-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .table-toolbar>*{min-width:0;max-width:100%}
+  .table-toolbar .search-input{flex:1 1 100%;width:100%;min-height:42px}
+  .table-toolbar button,.table-toolbar select,.table-toolbar input[type=date]{min-height:40px}
+  .table-footer{flex-wrap:wrap;gap:9px}
+  .table-footer>div{display:flex;flex-wrap:wrap;gap:7px}
+  .table-footer button{min-height:40px}
+  .action-dialog,.record-view-dialog,.record-edit-dialog,.patient-intake-dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);overflow:auto;overscroll-behavior:contain}
+  .action-dialog-actions,.record-view-dialog .action-dialog-actions,.record-edit-dialog .action-dialog-actions{position:sticky;bottom:-1px;z-index:2;padding:10px 0 2px;background:linear-gradient(180deg,rgba(255,255,255,.88),#fff 22%)}
+  .action-dialog-actions button{min-height:42px}
+}
+@media (max-width:520px){
+  .topbar-actions{grid-template-columns:minmax(0,1fr) 38px auto 36px}
+  .admin-profile{display:flex}
+  .admin-profile>span:last-child{display:none}
+  .header-action{max-width:104px;white-space:normal;line-height:1.15;text-align:center}
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi-card{padding:10px;min-height:104px}
+  .kpi-top{font-size:9px}
+  .kpi-card>strong{font-size:20px}
+  .kpi-card>small{font-size:8px}
+  .chart{height:165px}
+  .panel-heading{align-items:flex-start;flex-wrap:wrap}
+  .table-wrap table{min-width:620px}
+  .record-detail-grid,.record-edit-dialog .modal-form{grid-template-columns:minmax(0,1fr)}
+  .record-detail-wide,.record-edit-dialog .record-edit-wide{grid-column:1}
+  .patient-intake-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .patient-intake-form .intake-full,.patient-intake-form .intake-address,.patient-intake-form .intake-history,.patient-intake-form .intake-vitals{grid-column:1/-1}
+}
+@media (max-width:360px){
+  .admin-topbar{padding-right:8px;padding-left:8px}
+  .topbar-actions{grid-template-columns:minmax(0,1fr) 36px auto 36px;gap:5px}
+  .admin-search{padding-left:7px}
+  .admin-search input{font-size:10px}
+  .notification-button{width:36px;height:36px}
+  .header-action{max-width:88px;padding:0 5px;font-size:9px}
+  .admin-content{padding-right:8px;padding-left:8px}
+  .kpi-grid{gap:7px}
+  .kpi-card{padding:8px}
+}
+@media (min-width:761px){
+  .record-view-dialog,.record-edit-dialog{width:min(920px,calc(100vw - 64px));max-height:min(82dvh,760px);padding:14px 16px;border-radius:12px}
+  .record-view-dialog .dialog-heading,.record-edit-dialog .dialog-heading{margin-bottom:7px}
+  .record-detail-content{gap:7px}
+  .record-detail-section{padding:8px;gap:5px}
+  .record-detail-grid{gap:5px}
+  .record-detail{padding:7px 9px}
+  .record-edit-dialog .modal-form{gap:6px 8px;margin-top:7px}
+  .record-edit-dialog .modal-field input,.record-edit-dialog .modal-field select{min-height:31px}
+  .record-edit-dialog .modal-field textarea{min-height:36px}
+}
