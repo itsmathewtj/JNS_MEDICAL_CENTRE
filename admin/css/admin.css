@@ -767,3 +767,18 @@ html,body.dashboard-page{overflow-x:clip}
   .admin-topbar .admin-search{width:auto;min-width:180px;max-width:320px;flex:1 1 240px}
   .admin-topbar .header-action,.admin-topbar .admin-profile{flex:0 0 auto}
 }
+.admin-layout .status-new{background:#fff5e6;color:#a37021}
+.admin-layout .status-read{background:#eaf4fb;color:#2677a8}
+.admin-layout .status-resolved{background:#e9f7ef;color:#36875a}
+.admin-layout .status-received{background:#edf4f8;color:#506d80}
+.admin-layout .notification-actions,.admin-layout .notification-item-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px;margin-top:9px}
+.admin-layout .notification-button #notificationCount[hidden]{display:none}
+.admin-layout .notification-item.is-unread{border-color:#b9dce7;background:#f5fbfd;box-shadow:inset 3px 0 #20a6b1}
+.admin-layout .notification-item-actions .row-action{min-height:30px}
+.admin-layout .search-results{display:grid;gap:12px;max-height:min(62vh,620px);overflow:auto;padding-right:3px}
+.admin-layout .search-result-group{display:grid;gap:6px}
+.admin-layout .search-result-group h3{margin:4px 0;color:#168391;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.admin-layout .search-results .modal-action-option{display:grid;gap:4px}
+.admin-layout .search-results .modal-action-option b{color:#243d50;font-size:12px}
+.admin-layout .search-results .modal-action-option span{color:#627987;font-size:11px;line-height:1.45}
+.admin-layout .search-result-empty,.admin-layout .search-result-count{margin:0;color:#748793;font-size:11px}

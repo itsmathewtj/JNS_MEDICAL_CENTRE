@@ -14,77 +14,186 @@
   <div class="admin-layout">
     <div class="sidebar-scrim" id="sidebarScrim"></div>
     <aside class="sidebar" id="adminSidebar" aria-label="Admin navigation">
-  <a class="sidebar-brand" href="dashboard.html"><img class="brand-logo" src="../img/Logo.png" alt="JNS Medical Centre"><span class="brand-copy"><b>JNS Medical Centre</b><small>ADMIN CONSOLE</small></span></a>
-  <p class="sidebar-label">WORKSPACE</p>
-  <nav class="side-nav">
-    <button class="side-link is-active" data-view="dashboard"><span aria-hidden="true">▦</span><span class="side-link-label">Dashboard</span><b class="nav-pill nav-live">Preview</b></button>
-    <button class="side-link" data-view="patients"><span aria-hidden="true">♙</span><span class="side-link-label">Patients</span><b class="nav-count" id="patientsNavCount">0</b></button>
-    <button class="side-link" data-view="appointments"><span aria-hidden="true">▣</span><span class="side-link-label">Appointments</span><b class="nav-count" id="appointmentsNavCount">0</b></button>
-    <button class="side-link" data-view="reviews"><span aria-hidden="true">☆</span><span class="side-link-label">Reviews</span><b class="nav-count" id="reviewNavCount">—</b></button>
-    <button class="side-link" data-view="contact" data-type="contact"><span aria-hidden="true">✉</span><span class="side-link-label">Contact enquiries</span><i class="nav-dot" aria-hidden="true"></i></button>
-    <button class="side-link" data-view="homecare" data-type="home_care"><span aria-hidden="true">⌂</span><span class="side-link-label">Home care enquiries</span><b class="nav-count">—</b></button>
-  </nav>
-  <div class="sidebar-account">
-    <span class="account-avatar" aria-hidden="true">A</span>
-    <span class="account-copy"><b>Admin account</b><small>Hospital administrator</small><em><i></i> Authenticated</em></span>
-    <button class="logout-button" id="logoutButton" type="button"><span aria-hidden="true">↪</span> Sign out</button>
-  </div>
-</aside>
+      <a class="sidebar-brand" href="dashboard.html"><img class="brand-logo" src="../img/Logo.png"
+          alt="JNS Medical Centre"><span class="brand-copy"><b>JNS Medical Centre</b><small>ADMIN
+            CONSOLE</small></span></a>
+      <p class="sidebar-label">WORKSPACE</p>
+      <nav class="side-nav">
+        <button class="side-link is-active" data-view="dashboard"><span aria-hidden="true">▦</span><span
+            class="side-link-label">Dashboard</span><b class="nav-pill nav-live">Preview</b></button>
+        <button class="side-link" data-view="patients"><span aria-hidden="true">♙</span><span
+            class="side-link-label">Patients</span><b class="nav-count" id="patientsNavCount">0</b></button>
+        <button class="side-link" data-view="appointments"><span aria-hidden="true">▣</span><span
+            class="side-link-label">Appointments</span><b class="nav-count" id="appointmentsNavCount">0</b></button>
+        <button class="side-link" data-view="reviews"><span aria-hidden="true">☆</span><span
+            class="side-link-label">Reviews</span><b class="nav-count" id="reviewNavCount">—</b></button>
+        <button class="side-link" data-view="contact" data-type="contact"><span aria-hidden="true">✉</span><span
+            class="side-link-label">Contact enquiries</span><i class="nav-dot" aria-hidden="true"></i></button>
+        <button class="side-link" data-view="homecare" data-type="home_care"><span aria-hidden="true">⌂</span><span
+            class="side-link-label">Home care enquiries</span><b class="nav-count">—</b></button>
+      </nav>
+      <div class="sidebar-account">
+        <span class="account-avatar" aria-hidden="true">A</span>
+        <span class="account-copy"><b>Admin account</b><small>Hospital administrator</small><em><i></i>
+            Authenticated</em></span>
+        <button class="logout-button" id="logoutButton" type="button"><span aria-hidden="true">↪</span> Sign
+          out</button>
+      </div>
+    </aside>
     <main class="admin-main">
       <header class="admin-topbar"><button class="menu-toggle" id="menuToggle" aria-label="Open navigation">☰</button>
-  <div class="topbar-context"><span class="breadcrumb">Pages&nbsp; / &nbsp;Dashboard</span><b id="topbarTitle">Dashboard</b><small class="topbar-subtitle" id="topbarSubtitle">Hospital administration overview.</small></div>
-  <div class="live-time-pill"><span class="live-time-label"><i aria-hidden="true"></i>Live Timestamp</span><time class="live-datetime" id="adminLiveDateTime" aria-label="Current India date and time">Loading date and time…</time></div>
-  <div class="topbar-actions">
-    <button class="mobile-search-toggle" id="mobileSearchToggle" type="button" aria-label="Open search" aria-expanded="false">⌕</button>
-    <label class="admin-search"><span aria-hidden="true">⌕</span><input id="globalSearch" type="search" placeholder="Search enquiries, reviews, reports…" aria-label="Search admin preview"></label>
-    <button class="notification-button" id="notificationsButton" type="button" aria-label="Notifications"><span aria-hidden="true">♧</span></button><button class="header-action" id="newRecordButton" type="button">＋ New Record</button>
-    <button class="admin-profile" id="adminProfileToggle" type="button" aria-expanded="false" aria-controls="adminProfileMenu" aria-label="Open administrator profile menu"><span class="profile-avatar" aria-hidden="true">A</span><span><b id="adminEmailLabel">Admin</b><small>Administrator</small></span></button>
-    <div class="admin-profile-menu" id="adminProfileMenu" role="menu" aria-labelledby="adminProfileToggle" hidden>
-      <div class="profile-menu-heading"><span class="profile-avatar" aria-hidden="true">A</span><span><b>Admin</b><small>Hospital administrator</small></span></div>
-      <div class="profile-menu-status"><i aria-hidden="true"></i> Authenticated session</div>
-      <button type="button" class="profile-menu-navigation" id="profileMenuChangePassword" role="menuitem">Change password</button>
-      <button type="button" class="profile-menu-navigation" id="profileMenuNavigation" role="menuitem">Open navigation</button>
-      <button type="button" class="profile-menu-signout" id="profileMenuSignout" role="menuitem"><span aria-hidden="true">↪</span> Sign out</button>
-    </div>
-  </div>
-</header>
+        <div class="topbar-context"><span class="breadcrumb">Pages&nbsp; / &nbsp;Dashboard</span><b
+            id="topbarTitle">Dashboard</b><small class="topbar-subtitle" id="topbarSubtitle">Hospital administration
+            overview.</small></div>
+        <div class="live-time-pill"><span class="live-time-label"><i aria-hidden="true"></i>Live Timestamp</span><time
+            class="live-datetime" id="adminLiveDateTime" aria-label="Current India date and time">Loading date and
+            time…</time></div>
+        <div class="topbar-actions">
+          <button class="mobile-search-toggle" id="mobileSearchToggle" type="button" aria-label="Open search"
+            aria-expanded="false">⌕</button>
+          <label class="admin-search"><span aria-hidden="true">⌕</span><input id="globalSearch" type="search"
+              placeholder="Search patients, enquiries, reviews…" aria-label="Search patients, enquiries, and reviews"></label>
+          <button class="notification-button" id="notificationsButton" type="button" aria-label="Notifications"><span
+              aria-hidden="true">♧</span></button><button class="header-action" id="newRecordButton" type="button">＋ New
+            Record</button>
+          <button class="admin-profile" id="adminProfileToggle" type="button" aria-expanded="false"
+            aria-controls="adminProfileMenu" aria-label="Open administrator profile menu"><span class="profile-avatar"
+              aria-hidden="true">A</span><span><b
+                id="adminEmailLabel">Admin</b><small>Administrator</small></span></button>
+          <div class="admin-profile-menu" id="adminProfileMenu" role="menu" aria-labelledby="adminProfileToggle" hidden>
+            <div class="profile-menu-heading"><span class="profile-avatar"
+                aria-hidden="true">A</span><span><b>Admin</b><small>Hospital administrator</small></span></div>
+            <div class="profile-menu-status"><i aria-hidden="true"></i> Authenticated session</div>
+            <button type="button" class="profile-menu-navigation" id="profileMenuChangePassword" role="menuitem">Change
+              password</button>
+            <button type="button" class="profile-menu-navigation" id="profileMenuNavigation" role="menuitem">Open
+              navigation</button>
+            <button type="button" class="profile-menu-signout" id="profileMenuSignout" role="menuitem"><span
+                aria-hidden="true">↪</span> Sign out</button>
+          </div>
+        </div>
+      </header>
       <div class="admin-content">
         <div class="system-banner" id="systemBanner" hidden></div>
         <section class="view-panel is-visible" id="view-dashboard">
-  <div class="page-heading">
-    <div><p class="eyebrow">DASHBOARD OVERVIEW</p><h1>Good day, Administrator <span aria-hidden="true">&#128075;</span></h1><p>A quick overview of reviews and incoming requests.</p></div>
-    <div class="dashboard-actions"><span class="toolbar-pill today-pill"><span aria-hidden="true">▣</span> Today, <b id="dashboardClock">Local preview</b></span></div>
-  </div>
-  <div class="kpi-grid">
-    <article class="kpi-card"><div class="kpi-top"><span>Total reviews</span><i>☆</i></div><strong id="statReviews">0</strong><small>Saved reviews</small></article>
-    <article class="kpi-card"><div class="kpi-top"><span>Form submissions</span><i>▤</i></div><strong id="statFormSubmissions">0</strong><small>Website forms received</small></article>
-    <article class="kpi-card"><div class="kpi-top"><span>Received today</span><i>◷</i></div><strong id="statToday">0</strong><small>Saved today</small></article>
-    <article class="kpi-card"><div class="kpi-top"><span>Contact enquiries</span><i>✉</i></div><strong id="statContacts">0</strong><small>Website Contact page</small></article>
-    <article class="kpi-card"><div class="kpi-top"><span>Home care enquiries</span><i>⌂</i></div><strong id="statHomecare">0</strong><small>Saved in this browser</small></article>
-  </div>
-  <div class="dashboard-grid">
-    <section class="panel chart-panel"><div class="panel-heading"><div><h2>Incoming Submission Trends</h2><p>Enquiries and reviews by day</p></div><div class="chart-filter-controls"><label><span>Period</span><select id="chartRangeFilter" aria-label="Filter chart by period"><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option></select></label><label><span>Type</span><select id="chartTypeFilter" aria-label="Filter chart by submission type"><option value="all">All activity</option><option value="enquiries">Enquiries</option><option value="reviews">Reviews</option></select></label><span class="preview-tag">LIVE</span></div></div><div class="chart" id="submissionsChart" aria-label="Submission trends"></div></section>
-    <section class="panel breakdown-panel"><div class="panel-heading"><div><h2>Submissions Breakdown</h2><p>By enquiry type</p></div></div><div class="breakdown-empty" id="submissionBreakdown"></div></section>
-  </div>
-  <section class="panel recent-panel"><div class="panel-heading"><div><h2>Recent Incoming Activity</h2><p>Latest website submissions</p></div></div><div class="table-wrap"><table><thead><tr><th>Patient / Name</th><th>Form type</th><th>Contact</th><th>Status</th><th>Submitted</th><th>Actions</th></tr></thead><tbody id="recentTable"></tbody></table></div></section>
-</section>
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">DASHBOARD OVERVIEW</p>
+              <h1>Good day, Administrator <span aria-hidden="true">&#128075;</span></h1>
+              <p>A quick overview of reviews and incoming requests.</p>
+            </div>
+            <div class="dashboard-actions"><span class="toolbar-pill today-pill"><span aria-hidden="true">▣</span>
+                Today, <b id="dashboardClock">Local preview</b></span></div>
+          </div>
+          <div class="kpi-grid">
+            <article class="kpi-card">
+              <div class="kpi-top"><span>Total reviews</span><i>☆</i></div><strong
+                id="statReviews">0</strong><small>Saved reviews</small>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-top"><span>Form submissions</span><i>▤</i></div><strong
+                id="statFormSubmissions">0</strong><small>Website forms received</small>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-top"><span>Received today</span><i>◷</i></div><strong
+                id="statToday">0</strong><small>Saved today</small>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-top"><span>Contact enquiries</span><i>✉</i></div><strong
+                id="statContacts">0</strong><small>Website Contact page</small>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-top"><span>Home care enquiries</span><i>⌂</i></div><strong
+                id="statHomecare">0</strong><small>Saved in this browser</small>
+            </article>
+          </div>
+          <div class="dashboard-grid">
+            <section class="panel chart-panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>Incoming Submission Trends</h2>
+                  <p>Enquiries and reviews by day</p>
+                </div>
+                <div class="chart-filter-controls"><label><span>Period</span><select id="chartRangeFilter"
+                      aria-label="Filter chart by period">
+                      <option value="7">7 days</option>
+                      <option value="30">30 days</option>
+                      <option value="90">90 days</option>
+                    </select></label><label><span>Type</span><select id="chartTypeFilter"
+                      aria-label="Filter chart by submission type">
+                      <option value="all">All activity</option>
+                      <option value="enquiries">Enquiries</option>
+                      <option value="reviews">Reviews</option>
+                    </select></label><span class="preview-tag" id="dashboardDataTag">LIVE</span></div>
+              </div>
+              <div class="chart" id="submissionsChart" aria-label="Submission trends"></div>
+            </section>
+            <section class="panel breakdown-panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>Submissions Breakdown</h2>
+                  <p>By enquiry type</p>
+                </div>
+              </div>
+              <div class="breakdown-empty" id="submissionBreakdown"></div>
+            </section>
+          </div>
+          <section class="panel recent-panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Recent Incoming Activity</h2>
+                <p>Latest website submissions</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Patient / Name</th>
+                    <th>Form type</th>
+                    <th>Contact</th>
+                    <th>Status</th>
+                    <th>Submitted</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="recentTable"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
         <section class="view-panel" id="view-patients">
           <div class="page-heading">
             <div>
               <p class="eyebrow">PATIENT DIRECTORY</p>
               <h1>Patients</h1>
-              <p>Patient records saved in this browser preview.</p>
+              <p>Manage patient contact details and linked enquiries.</p>
             </div>
           </div>
           <div class="panel">
-            <div class="table-toolbar"><input class="search-input" id="patientsSearch" type="search" placeholder="Search patients by name, ID, or contact"><button class="secondary-button" id="patientsApply" type="button">Search</button></div>
+            <div class="table-toolbar"><input class="search-input" id="patientsSearch" type="search"
+                placeholder="Search patients by name, ID, or contact"><button class="secondary-button"
+                id="patientsApply" type="button">Search</button></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Patient ID</th><th>Patient name</th><th>Contact</th><th>Department</th><th>Date of birth</th><th>Status</th><th>Actions</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>Patient ID</th>
+                    <th>Patient name</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th>Address</th>
+                    <th>Enquiries</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
                 <tbody id="patientsTable"></tbody>
               </table>
             </div>
-            <div class="table-footer"><span id="patientsResult">0 records</span><div><button class="secondary-button" id="patientsPrev">Previous</button><button class="secondary-button" id="patientsNext">Next</button></div></div>
+            <div class="table-footer"><span id="patientsResult">0 records</span>
+              <div><button class="secondary-button" id="patientsPrev">Previous</button><button class="secondary-button"
+                  id="patientsNext">Next</button></div>
+            </div>
           </div>
         </section>
         <section class="view-panel" id="view-appointments">
@@ -96,14 +205,28 @@
             </div>
           </div>
           <div class="panel">
-            <div class="table-toolbar"><input class="search-input" id="appointmentsSearch" type="search" placeholder="Search appointment requests"><button class="secondary-button" id="appointmentsApply" type="button">Search</button></div>
+            <div class="table-toolbar"><input class="search-input" id="appointmentsSearch" type="search"
+                placeholder="Search appointment requests"><button class="secondary-button" id="appointmentsApply"
+                type="button">Search</button></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Patient name</th><th>Contact</th><th>Request details</th><th>Status</th><th>Submitted</th><th>Actions</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>Patient name</th>
+                    <th>Contact</th>
+                    <th>Request details</th>
+                    <th>Status</th>
+                    <th>Submitted</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
                 <tbody id="appointmentsTable"></tbody>
               </table>
             </div>
-            <div class="table-footer"><span id="appointmentsResult">0 records</span><div><button class="secondary-button" id="appointmentsPrev">Previous</button><button class="secondary-button" id="appointmentsNext">Next</button></div></div>
+            <div class="table-footer"><span id="appointmentsResult">0 records</span>
+              <div><button class="secondary-button" id="appointmentsPrev">Previous</button><button
+                  class="secondary-button" id="appointmentsNext">Next</button></div>
+            </div>
           </div>
         </section>
         <section class="view-panel" id="view-reviews">
@@ -152,7 +275,8 @@
           </div>
           <div class="panel">
             <div class="table-toolbar"><input class="search-input" id="contactSearch" type="search"
-                placeholder="Search contact enquiries"><button class="secondary-button" id="contactApply" type="button">Search</button></div>
+                placeholder="Search contact enquiries"><button class="secondary-button" id="contactApply"
+                type="button">Search</button></div>
             <div class="table-wrap">
               <table>
                 <thead>
@@ -184,7 +308,8 @@
           </div>
           <div class="panel">
             <div class="table-toolbar"><input class="search-input" id="homecareSearch" type="search"
-                placeholder="Search home care enquiries"><button class="secondary-button" id="homecareApply" type="button">Search</button></div>
+                placeholder="Search home care enquiries"><button class="secondary-button" id="homecareApply"
+                type="button">Search</button></div>
             <div class="table-wrap">
               <table>
                 <thead>
@@ -219,7 +344,9 @@
     </div>
     <p class="action-dialog-copy" id="actionDialogMessage"></p>
     <div id="actionDialogBody"></div>
-    <div class="action-dialog-actions"><button class="secondary-button" id="actionDialogCancel" type="button">Cancel</button><button class="primary-button action-dialog-ok" id="actionDialogOk" type="button">Close</button></div>
+    <div class="action-dialog-actions"><button class="secondary-button" id="actionDialogCancel"
+        type="button">Cancel</button><button class="primary-button action-dialog-ok" id="actionDialogOk"
+        type="button">Close</button></div>
   </dialog>
   <script src="js/dashboard.js"></script>
   <script src="js/clock.js"></script>
