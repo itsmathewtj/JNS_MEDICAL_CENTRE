@@ -1,6 +1,8 @@
 (() => {
   'use strict';
-  const API_BASE_URL = 'https://jnsmedicalcenterserver-tlt9mdq7.back4.app';
+  const API_BASE_URL = location.hostname.endsWith('.vercel.app')
+    ? '/api-proxy'
+    : 'https://jnsmedicalcenterserver-tlt9mdq7.back4.app';
   const TOKEN_KEY = 'jns-admin-token';
   const EMAIL_KEY = 'jns-admin-email';
   const form = document.getElementById('loginForm');
@@ -36,7 +38,11 @@
           signal: controller.signal
         });
       } finally { window.clearTimeout(timeout); }
+      const contentType = response.headers.get('content-type') || '';
       const payload = await response.json().catch(() => ({}));
+      if (!contentType.toLowerCase().includes('application/json')) {
+        throw new Error(`The sign-in API returned HTTP ${response.status} without JSON. Check the Vercel proxy and backend login route.`);
+      }
       if (!response.ok || !payload.token) throw new Error(payload.error || 'Sign in failed. Please try again.');
       sessionStorage.setItem(TOKEN_KEY, payload.token);
       sessionStorage.setItem(EMAIL_KEY, payload.email || email);
@@ -45,7 +51,11 @@
     } catch (error) {
       errorBox.textContent = error.name === 'AbortError'
         ? 'The sign-in service took too long to respond. Please try again.'
-        : error.message || 'The sign-in service is unavailable. Please try again shortly.';
+        : error instanceof TypeError || /failed to fetch|networkerror/i.test(error.message || '')
+          ? location.hostname.endsWith('.vercel.app')
+            ? 'Could not reach the sign-in API through the Vercel proxy. Confirm the proxy deployment and backend availability.'
+            : 'The sign-in API is unreachable from this website. The server must allow the browser OPTIONS request for /admin-api/login and permit this website origin.'
+          : error.message || 'The sign-in service is unavailable. Please try again shortly.';
       errorBox.hidden = false;
       submit.disabled = false;
       submit.classList.remove('is-loading');

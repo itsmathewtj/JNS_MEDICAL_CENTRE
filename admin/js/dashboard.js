@@ -1,7 +1,9 @@
 ﻿(() => {
   'use strict';
 
-  const API_BASE_URL = 'https://jnsmedicalcenterserver-tlt9mdq7.back4.app';
+  const API_BASE_URL = location.hostname.endsWith('.vercel.app')
+    ? '/api-proxy'
+    : 'https://jnsmedicalcenterserver-tlt9mdq7.back4.app';
   const TOKEN_KEY = 'jns-admin-token';
   const EMAIL_KEY = 'jns-admin-email';
   const tokenCreatedAt = Number(sessionStorage.getItem('jns-admin-token-created-at'));
