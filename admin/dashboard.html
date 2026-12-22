@@ -20,8 +20,8 @@
       <p class="sidebar-label">WORKSPACE</p>
       <nav class="side-nav">
         <button class="side-link is-active" data-view="dashboard"><span aria-hidden="true">▦</span><span
-            class="side-link-label">Dashboard</span><b class="nav-pill nav-live">Preview</b></button>
-        <button class="side-link" data-view="patients"><span aria-hidden="true">♙</span><span
+            class="side-link-label">Dashboard</span><b class="nav-pill nav-live">LIVE</b></button>
+        <button class="side-link" data-view="patients" disabled><span aria-hidden="true">♙</span><span
             class="side-link-label">Patients</span><b class="nav-count" id="patientsNavCount">0</b></button>
         <button class="side-link" data-view="appointments"><span aria-hidden="true">▣</span><span
             class="side-link-label">Appointments</span><b class="nav-count" id="appointmentsNavCount">0</b></button>
@@ -29,7 +29,7 @@
             class="side-link-label">Reviews</span><b class="nav-count" id="reviewNavCount">—</b></button>
         <button class="side-link" data-view="contact" data-type="contact"><span aria-hidden="true">✉</span><span
             class="side-link-label">Contact enquiries</span><i class="nav-dot" aria-hidden="true"></i></button>
-        <button class="side-link" data-view="homecare" data-type="home_care"><span aria-hidden="true">⌂</span><span
+        <button class="side-link" data-view="homecare" data-type="home_care" disabled><span aria-hidden="true">⌂</span><span
             class="side-link-label">Home care enquiries</span><b class="nav-count">—</b></button>
       </nav>
       <div class="sidebar-account">
@@ -53,8 +53,8 @@
             aria-expanded="false">⌕</button>
           <label class="admin-search"><span aria-hidden="true">⌕</span><input id="globalSearch" type="search"
               placeholder="Search patients, enquiries, reviews…" aria-label="Search patients, enquiries, and reviews"></label>
-          <button class="notification-button" id="notificationsButton" type="button" aria-label="Notifications"><span
-              aria-hidden="true">♧</span></button><button class="header-action" id="newRecordButton" type="button">＋ New
+          <button class="notification-button" id="notificationsButton" type="button" aria-label="Notifications" disabled><span
+              aria-hidden="true">♧</span></button><button class="header-action" id="newRecordButton" type="button" disabled>＋ New
             Record</button>
           <button class="admin-profile" id="adminProfileToggle" type="button" aria-expanded="false"
             aria-controls="adminProfileMenu" aria-label="Open administrator profile menu"><span class="profile-avatar"
@@ -64,7 +64,7 @@
             <div class="profile-menu-heading"><span class="profile-avatar"
                 aria-hidden="true">A</span><span><b>Admin</b><small>Hospital administrator</small></span></div>
             <div class="profile-menu-status"><i aria-hidden="true"></i> Authenticated session</div>
-            <button type="button" class="profile-menu-navigation" id="profileMenuChangePassword" role="menuitem">Change
+            <button type="button" class="profile-menu-navigation" id="profileMenuChangePassword" role="menuitem" disabled>Change
               password</button>
             <button type="button" class="profile-menu-navigation" id="profileMenuNavigation" role="menuitem">Open
               navigation</button>
@@ -348,6 +348,7 @@
         type="button">Cancel</button><button class="primary-button action-dialog-ok" id="actionDialogOk"
         type="button">Close</button></div>
   </dialog>
+  <script src="js/api.js"></script>
   <script src="js/dashboard.js"></script>
   <script src="js/clock.js"></script>
 </body>

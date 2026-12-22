@@ -1,18 +1,28 @@
 ﻿(() => {
     'use strict';
 
-    const JNS_API_BASE_URL = 'https://jnsmedicalcenterserver-tlt9mdq7.back4.app';
+    const JNS_API_BASE_URL = '';
     const requestJnsApi = async (path, options = {}) => {
         const controller = new AbortController();
         const timeout = window.setTimeout(() => controller.abort(), 8000);
         try {
-            const response = await fetch(`${JNS_API_BASE_URL}${path}`, {
+            const localPath = path === '/api/reviews' ? '/api/ingest' : path === '/api/enquiries' ? '/api/ingest' : path;
+            const body = options.body ? JSON.parse(options.body) : {};
+            const ingestBody = path === '/api/reviews'
+                ? { kind: 'review', values: { name: body.name, rating: body.rating, review: body.text } }
+                : path === '/api/enquiries'
+                    ? { kind: body.type === 'contact' ? 'contact' : 'home', values: { name: body.name, phone: body.phone, email: body.email, department: body.department, enquiryType: body.enquiryType, subject: body.subject, message: body.message } }
+                    : body;
+            const response = await fetch(`${JNS_API_BASE_URL}${localPath}`, {
                 ...options,
                 signal: controller.signal,
-                headers: { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) }
+                headers: { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) },
+                ...(options.body ? { body: JSON.stringify(ingestBody) } : {})
             });
             const payload = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(payload.message || payload.error || `Request failed (${response.status}).`);
+            if (path === '/api/reviews' && payload.item) return { ...payload.item, id: payload.item.id, name: payload.item.reviewer_name, text: payload.item.message };
+            if (path === '/api/enquiries' && payload.ok) return { id: payload.id, message: 'Thank you. Your enquiry has been received.' };
             return payload;
         } finally {
             window.clearTimeout(timeout);
@@ -401,10 +411,6 @@
                 if (!reviewList.querySelector('.review-quote')) reviewStatus.textContent = 'Reviews are temporarily unavailable. Please try again shortly.';
             });
             if ('EventSource' in window) {
-                const reviewStream = new EventSource(`${JNS_API_BASE_URL}/api/reviews/stream`);
-                reviewStream.addEventListener('review', (event) => {
-                    try { appendApiReview(JSON.parse(event.data)); } catch (error) { /* Ignore malformed stream events. */ }
-                });
             }
             const mobileReviewQuery = window.matchMedia('(max-width: 767.98px)');
             const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -711,7 +717,7 @@
                     response = await requestJnsApi('/api/enquiries', {
                         method: 'POST',
                         body: JSON.stringify({
-                            type: apiType,
+                            type: isContactPage ? 'contact' : 'appointment',
                             name: formRecord.name,
                             phone: formRecord.contact,
                             ...(formRecord.email ? { email: formRecord.email } : {}),
