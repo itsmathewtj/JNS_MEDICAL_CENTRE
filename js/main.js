@@ -1,6 +1,23 @@
 ﻿(() => {
     'use strict';
 
+    const JNS_API_BASE_URL = 'https://jnsmedicalcenterserver-tlt9mdq7.back4.app';
+    const requestJnsApi = async (path, options = {}) => {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 8000);
+        try {
+            const response = await fetch(`${JNS_API_BASE_URL}${path}`, {
+                ...options,
+                signal: controller.signal,
+                headers: { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) }
+            });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(payload.message || payload.error || `Request failed (${response.status}).`);
+            return payload;
+        } finally {
+            window.clearTimeout(timeout);
+        }
+    };
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const saveWebsiteAdminRecord = (record) => {
         try {
@@ -23,17 +40,17 @@
                         <form id="quickContactForm" novalidate>
                             <div class="contact-popup-error" role="alert" aria-live="polite" hidden>Please check the highlighted fields and try again.</div>
                             <div class="contact-popup-fields">
-                                <div class="contact-popup-field"><label for="quickContactName">Name <span>*</span></label><input id="quickContactName" name="name" autocomplete="name" placeholder="Your full name" required minlength="2" maxlength="100"><small data-error-for="quickContactName"></small></div>
+                                <div class="contact-popup-field"><label for="quickContactName">Name <span>*</span></label><input id="quickContactName" name="name" autocomplete="name" placeholder="Your full name" required minlength="2" maxlength="80"><small data-error-for="quickContactName"></small></div>
                                 <div class="contact-popup-field"><label for="quickContactEmail">Email <span>*</span></label><input id="quickContactEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required maxlength="150"><small data-error-for="quickContactEmail"></small></div>
                                 <div class="contact-popup-field"><label for="quickContactPhone">Phone number <span>*</span></label><input id="quickContactPhone" name="phone" type="tel" autocomplete="tel" placeholder="Your contact number" required minlength="7" maxlength="20" pattern="[+()0-9 -]{7,20}"><small data-error-for="quickContactPhone"></small></div>
                                 <div class="contact-popup-field contact-popup-message"><label for="quickContactMessage">Message <span>*</span></label><textarea id="quickContactMessage" name="message" placeholder="Briefly tell us how we can help" required minlength="5" maxlength="1500" rows="2"></textarea><small data-error-for="quickContactMessage"></small></div>
                             </div>
-                            <div class="contact-popup-submit"><button class="btn btn-primary" type="submit">Submit Enquiry <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i></button><small>This site does not send messages to the clinic inbox. Call to complete your enquiry.</small></div>
+                            <div class="contact-popup-submit"><button class="btn btn-primary" type="submit">Submit Enquiry <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i></button><small>Your enquiry will be sent to the clinic team.</small></div>
                         </form>
                     </div>
                 </section>
             </div>
-            <div class="contact-popup-success" id="contactPopupSuccess" role="status" aria-live="polite" aria-hidden="true"><div class="contact-success-card" tabindex="-1"><span class="contact-success-icon" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23" fill="none"/><path d="M14 27l8 8 17-18" fill="none"/></svg></span><span class="section-label">Enquiry saved in this browser</span><h2>Thank you!</h2><p>Your details appear in the admin preview on this browser. They have not been sent to the clinic inbox; please call to complete your enquiry.</p><a href="tel:04812582920">Call 0481 2582920</a></div></div>`;
+            <div class="contact-popup-success" id="contactPopupSuccess" role="status" aria-live="polite" aria-hidden="true"><div class="contact-success-card" tabindex="-1"><span class="contact-success-icon" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23" fill="none"/><path d="M14 27l8 8 17-18" fill="none"/></svg></span><span class="section-label">Enquiry sent to the clinic</span><h2>Thank you!</h2><p>Your enquiry has been sent to JNS Medical Centre. The clinic team can contact you using the details provided.</p><a href="tel:04812582920">Call 0481 2582920</a></div></div>`;
         document.body.insertAdjacentHTML('beforeend', markup);
 
         const overlay = document.getElementById('contactPopup');
@@ -126,7 +143,7 @@
             if (fields.every((item) => item.checkValidity())) form.querySelector('.contact-popup-error').hidden = true;
         }));
 
-        form.addEventListener('submit', (event) => {
+        form.addEventListener('submit', async (event) => {
             event.preventDefault();
             const invalid = fields.filter((field) => {
                 field.setCustomValidity('');
@@ -144,22 +161,38 @@
             }
             const popupData = new FormData(form);
             const appointmentRequest = Boolean(lastTrigger && /\/appointment\.html$/i.test(new URL(lastTrigger.href, window.location.href).pathname));
+            const requestedType = String(lastTrigger?.dataset.enquiryType || lastTrigger?.closest('[data-enquiry-type]')?.dataset.enquiryType || '').toLowerCase().replace(/[\s-]+/g, '_');
+            const enquiryType = requestedType === 'homecare' || requestedType === 'home_care' ? 'home_care' : requestedType === 'appointment' || appointmentRequest ? 'appointment' : 'contact';
             const popupRecord = {
-                id: window.crypto && crypto.randomUUID ? crypto.randomUUID() : `quick-contact-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+                id: null,
                 source: appointmentRequest ? 'website-appointment-modal' : 'website-quick-contact-popup',
                 formLabel: appointmentRequest ? 'Book Appointment Modal' : 'Website Quick Contact',
-                type: appointmentRequest ? 'appointment' : 'contact_page',
+                type: enquiryType === 'contact' ? 'contact_page' : enquiryType,
                 name: String(popupData.get('name') || '').trim(), email: String(popupData.get('email') || '').trim(),
                 contact: String(popupData.get('phone') || '').trim(), message: String(popupData.get('message') || '').trim(),
                 status: 'Pending', createdAt: new Date().toISOString()
             };
-            if (!saveWebsiteAdminRecord(popupRecord)) {
-                const error = form.querySelector('.contact-popup-error');
-                error.textContent = 'This browser could not save your enquiry. Please call the clinic to complete it.';
-                error.hidden = false;
+            const submitButton = form.querySelector('[type="submit"]');
+            if (submitButton) { submitButton.disabled = true; submitButton.setAttribute('aria-busy', 'true'); }
+            let response;
+            try {
+                response = await requestJnsApi('/api/enquiries', {
+                    method: 'POST',
+                    body: JSON.stringify({ type: enquiryType, name: popupRecord.name, phone: popupRecord.contact, email: popupRecord.email, message: popupRecord.message, enquiryType: appointmentRequest ? 'Appointment' : enquiryType === 'home_care' ? 'Home Care Visit' : 'Contact' })
+                });
+            } catch (requestError) {
+                const errorBox = form.querySelector('.contact-popup-error');
+                errorBox.textContent = requestError.name === 'AbortError' ? 'The enquiry service took too long to respond. Please try again.' : 'The enquiry could not be sent right now. Please try again shortly or call the clinic.';
+                errorBox.hidden = false;
+                if (submitButton) { submitButton.disabled = false; submitButton.removeAttribute('aria-busy'); }
                 return;
             }
+            popupRecord.id = response.id;
+            saveWebsiteAdminRecord(popupRecord);
             form.querySelector('.contact-popup-error').hidden = true;
+            const successCopy = success.querySelector('p');
+            if (successCopy) successCopy.textContent = 'Your enquiry has been sent to JNS Medical Centre. The clinic team can contact you using the details provided.';
+            if (submitButton) { submitButton.disabled = false; submitButton.removeAttribute('aria-busy'); }
             closePopup(false);
             success.classList.add('is-visible');
             success.setAttribute('aria-hidden', 'false');
@@ -180,7 +213,7 @@
             'about.html': ['About JNS Medical Centre', 'Use these details to decide what to ask the clinic before planning a visit.', [['Choose the care area', 'Ask about pediatric or general medicine, depending on who needs care.'], ['Name the service', 'Mention a listed procedure, checkup or lab collection if that is what you need.'], ['Confirm the timing', 'Pediatric hours are listed on this site; call to confirm current availability and other service hours.']]],
             'appointment.html': ['Make your call count', 'A few details can help the clinic guide your appointment enquiry.', [['Name the type of care', 'Tell the team if you are asking about pediatric medicine, general medicine or a listed service.'], ['Ask about timing', 'Confirm clinician availability and the time that works for your visit.'], ['Mention a home visit', 'If you need care at home, share your location and ask whether a visit can be arranged.']]],
             'blog.html': ['Before you travel', 'Use this quick checklist to confirm practical details with the clinic.', [['Check availability', 'Call to confirm the doctor or service is available before travelling.'], ['Ask about preparation', 'For a test or lab collection, ask the clinic what preparation applies to your specific visit.'], ['Plan home care', 'Ask whether a doctor home visit can be arranged for your location and preferred time.']]],
-            'contact.html': ['Choose the best way to reach the clinic', 'Phone is the direct route for appointment and service arrangements.', [['Call to confirm', 'Use 0481 2582920 to ask about current availability and appointment timing.'], ['Use forms for checks only', 'Website forms validate the details you enter; they do not send an enquiry to the clinic.'], ['For urgent needs', 'Emergency services are not listed here. Contact your local emergency service for urgent symptoms.']]],
+            'contact.html': ['Choose the best way to reach the clinic', 'Phone is the direct route for appointment and service arrangements.', [['Call to confirm', 'Use 0481 2582920 to ask about current availability and appointment timing.'], ['Send an enquiry', 'Use the contact form to send your details and question to the clinic team.'], ['For urgent needs', 'Emergency services are not listed here. Contact your local emergency service for urgent symptoms.']]],
             'departments.html': ['Find the right consultation', 'The clinic lists pediatric and general medicine. Call to confirm which clinician and timing fit your enquiry.', [['For pediatric care', 'Ask about Dr. Tony Aloysius and the listed pediatric clinic hours.'], ['For general medicine', 'Ask about Dr. Milan Tom and current consultation availability.'], ['For another service', 'Name the procedure or checkup you are asking about and confirm its availability.']]],
             'diagnostics.html': ['Prepare for a test enquiry', 'Test details and preparation can vary. Confirm the arrangements directly with the clinic.', [['Name the service', 'Ask about a medical checkup, lab collection or ECG.'], ['Confirm preparation', 'Ask whether your specific test requires any preparation or documents.'], ['Check collection details', 'Confirm where and when collection takes place before travelling.']]],
             'facilities.html': ['Check the service before you travel', 'The supplied information lists clinical services but does not include details about the centre’s physical facilities.', [['Be specific', 'Ask about the listed service or procedure you need.'], ['Confirm availability', 'Check whether it is currently offered and whether an appointment is needed.'], ['Ask for visit details', 'Confirm timing and directions with the clinic before travelling.']]],
@@ -322,7 +355,7 @@
                 const name = document.createElement('strong');
                 name.textContent = review.name;
                 const note = document.createElement('small');
-                note.textContent = 'Your browser submission';
+                note.textContent = 'Patient review';
                 identity.append(name, note);
                 author.append(avatar, identity);
                 card.append(stars, quote, author);
@@ -341,14 +374,38 @@
             try {
                 const savedReviews = JSON.parse(window.localStorage.getItem(storageKey) || '[]');
                 if (Array.isArray(savedReviews)) savedReviews.slice(-20).forEach((review) => {
-                    if (review && typeof review.name === 'string' && typeof review.text === 'string' && [4, 5].includes(Number(review.rating))) {
-                        reviewList.append(makeReviewCard({ name: review.name.slice(0, 60), text: review.text.slice(0, 400), rating: Number(review.rating) }));
+                    if (review && (!review.status || review.status === 'Approved') && typeof review.name === 'string' && typeof review.text === 'string' && Number.isInteger(Number(review.rating)) && Number(review.rating) >= 1 && Number(review.rating) <= 5) {
+                        const card = makeReviewCard({ name: review.name.slice(0, 80), text: review.text.slice(0, 3000), rating: Number(review.rating) });
+                        if (review.id != null) card.dataset.apiReviewId = String(review.id);
+                        reviewList.append(card);
                     }
                 });
             } catch (error) {
                 reviewStatus.textContent = 'Browser storage is unavailable; reviews will remain visible until you leave this page.';
             }
             refreshReviewClone();
+            const appendApiReview = (review) => {
+                if (!review || review.id == null || reviewList.querySelector(`[data-api-review-id="${String(review.id).replace(/["\\]/g, '')}"]`)) return;
+                const name = String(review.name || '').trim();
+                const text = String(review.text || review.review || '').trim();
+                const rating = Number(review.rating);
+                if (!name || !text || !Number.isInteger(rating) || rating < 1 || rating > 5) return;
+                const card = makeReviewCard({ name: name.slice(0, 80), text: text.slice(0, 3000), rating });
+                card.dataset.apiReviewId = String(review.id);
+                reviewList.append(card);
+                refreshReviewClone();
+            };
+            requestJnsApi('/api/reviews').then((payload) => {
+                (Array.isArray(payload.reviews) ? payload.reviews : []).forEach(appendApiReview);
+            }).catch(() => {
+                if (!reviewList.querySelector('.review-quote')) reviewStatus.textContent = 'Reviews are temporarily unavailable. Please try again shortly.';
+            });
+            if ('EventSource' in window) {
+                const reviewStream = new EventSource(`${JNS_API_BASE_URL}/api/reviews/stream`);
+                reviewStream.addEventListener('review', (event) => {
+                    try { appendApiReview(JSON.parse(event.data)); } catch (error) { /* Ignore malformed stream events. */ }
+                });
+            }
             const mobileReviewQuery = window.matchMedia('(max-width: 767.98px)');
             const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
             const reviewViewport = reviewTrack && reviewTrack.parentElement;
@@ -413,7 +470,7 @@
                     if (event.key === 'Escape' && reviewSuccessModal.classList.contains('is-visible')) closeReviewSuccess();
                 });
             }
-            reviewForm.addEventListener('submit', (event) => {
+            reviewForm.addEventListener('submit', async (event) => {
                 event.preventDefault();
                 updateReviewWordCount();
                 if (!reviewForm.reportValidity()) return;
@@ -421,27 +478,39 @@
                 const review = {
                     name: String(formData.get('name') || '').trim().slice(0, 60),
                     rating: Math.min(5, Math.max(1, Number(formData.get('rating')) || 0)),
-                    text: String(formData.get('review') || '').trim().slice(0, 400),
+                    text: String(formData.get('review') || '').trim().slice(0, 3000),
+                    status: 'Approved',
                     submittedAt: new Date().toISOString()
                 };
                 if (!review.name || !review.text) return;
+                const submitButton = reviewForm.querySelector('[type="submit"]');
+                if (submitButton) { submitButton.disabled = true; submitButton.setAttribute('aria-busy', 'true'); }
+                let response;
+                try {
+                    response = await requestJnsApi('/api/reviews', { method: 'POST', body: JSON.stringify({ name: review.name, rating: review.rating, text: review.text }) });
+                } catch (error) {
+                    reviewStatus.textContent = error.name === 'AbortError' ? 'The review service took too long to respond. Please try again.' : 'The review could not be submitted right now. Please try again shortly.';
+                    if (submitButton) { submitButton.disabled = false; submitButton.removeAttribute('aria-busy'); }
+                    return;
+                }
+                review.id = response.id;
+                appendApiReview({ ...review, id: response.id });
                 saveWebsiteAdminRecord({
-                    id: window.crypto && crypto.randomUUID ? crypto.randomUUID() : `review-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+                    id: response.id,
                     source: 'website-review-form', formLabel: 'Website Review Form', type: 'review',
                     name: review.name, rating: review.rating, message: review.text, text: review.text,
-                    status: 'Received', createdAt: review.submittedAt
+                    status: 'Approved', createdAt: review.submittedAt
                 });
-                reviewList.append(makeReviewCard(review));
-                refreshReviewClone();
                 try {
                     const savedReviews = JSON.parse(window.localStorage.getItem(storageKey) || '[]');
                     const nextReviews = Array.isArray(savedReviews) ? savedReviews : [];
                     nextReviews.push(review);
                     window.localStorage.setItem(storageKey, JSON.stringify(nextReviews.slice(-20)));
-                    reviewStatus.textContent = 'Your review was added and saved in this browser only.';
+                    reviewStatus.textContent = response.message || 'Thank you for your review!';
                 } catch (error) {
-                    reviewStatus.textContent = 'Your review was added for this page only.';
+                    reviewStatus.textContent = response.message || 'Thank you for your review!';
                 }
+                if (submitButton) { submitButton.disabled = false; submitButton.removeAttribute('aria-busy'); }
                 reviewForm.reset();
                 updateReviewWordCount();
                 updateRatingStars();
@@ -606,7 +675,7 @@
                 const submitButton = enquiryForm.querySelector('[type="submit"]');
                 if (submitButton) submitButton.focus();
             };
-            enquiryForm.addEventListener('submit', (event) => {
+            enquiryForm.addEventListener('submit', async (event) => {
                 event.preventDefault();
                 wasSubmitted = true;
                 enquiryForm.classList.add('was-validated');
@@ -620,26 +689,52 @@
                 }
                 const data = new FormData(enquiryForm);
                 const isContactPage = enquiryForm.id === 'contactEnquiryForm';
+                const requestedType = String(enquiryForm.dataset.enquiryType || '').toLowerCase().replace(/[\s-]+/g, '_');
+                const selectedType = String(data.get('enquiryType') || '').toLowerCase();
+                const isHomeCare = requestedType === 'home_care' || /homecare|home-care/i.test(enquiryForm.id) || /home\s*visit|home\s*care/.test(selectedType);
+                const isAppointment = requestedType === 'appointment' || (!isContactPage && !isHomeCare) || /appointment/.test(selectedType);
+                const apiType = isHomeCare ? 'home_care' : isAppointment ? 'appointment' : 'contact';
                 const formRecord = {
-                    id: window.crypto && crypto.randomUUID ? crypto.randomUUID() : `website-form-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+                    id: null,
                     source: isContactPage ? 'website-contact-page' : 'website-appointment-homepage-form',
                     formLabel: isContactPage ? 'Website Contact Page' : 'Homepage Appointment Enquiry',
-                    type: isContactPage ? 'contact_page' : 'appointment',
+                    type: apiType === 'contact' ? 'contact_page' : apiType,
                     name: String(data.get('name') || '').trim(), email: String(data.get('email') || '').trim(),
                     contact: String(data.get('phone') || '').trim(), department: String(data.get('department') || '').trim(),
                     enquiryType: String(data.get('enquiryType') || '').trim(), subject: String(data.get('subject') || '').trim(),
                     message: String(data.get('message') || '').trim(), status: 'Pending', createdAt: new Date().toISOString()
                 };
-                if (!saveWebsiteAdminRecord(formRecord)) {
+                const submitButton = enquiryForm.querySelector('[type="submit"]');
+                if (submitButton) { submitButton.disabled = true; submitButton.setAttribute('aria-busy', 'true'); }
+                let response;
+                try {
+                    response = await requestJnsApi('/api/enquiries', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            type: apiType,
+                            name: formRecord.name,
+                            phone: formRecord.contact,
+                            ...(formRecord.email ? { email: formRecord.email } : {}),
+                            message: formRecord.message,
+                            ...(formRecord.department ? { department: formRecord.department } : {}),
+                            ...(formRecord.enquiryType ? { enquiryType: formRecord.enquiryType } : {}),
+                            ...(formRecord.subject ? { subject: formRecord.subject } : {})
+                        })
+                    });
+                } catch (requestError) {
                     if (errorSummary) {
-                        errorSummary.textContent = 'This browser could not save the enquiry to its local admin preview. Please call the clinic to complete your enquiry.';
+                        errorSummary.textContent = requestError.name === 'AbortError' ? 'The enquiry service took too long to respond. Please try again.' : 'Your enquiry could not be sent right now. Please try again shortly or call the clinic.';
                         errorSummary.hidden = false;
                     }
+                    if (submitButton) { submitButton.disabled = false; submitButton.removeAttribute('aria-busy'); }
                     return;
                 }
+                formRecord.id = response.id;
+                saveWebsiteAdminRecord(formRecord);
+                if (submitButton) { submitButton.disabled = false; submitButton.removeAttribute('aria-busy'); }
                 if (errorSummary) errorSummary.hidden = true;
                 const successDescription = successDialog.querySelector('#contactSuccessDescription, #homeSuccessDescription');
-                if (successDescription) successDescription.textContent = 'Your form submission is saved in this browser preview for admin review. It has not been sent to the clinic inbox; please call the clinic to complete your enquiry.';
+                if (successDescription) successDescription.textContent = 'Your enquiry has been sent to JNS Medical Centre. The clinic team can contact you using the details provided.';
                 successDialog.classList.add('is-open');
                 successDialog.setAttribute('aria-hidden', 'false');
                 document.body.classList.add('dialog-open');

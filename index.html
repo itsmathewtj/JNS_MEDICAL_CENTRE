@@ -624,12 +624,12 @@
                 </div>
 
                 <div class="review-form-wrap reveal">
-                    <div class="review-form-intro"><span class="section-label">Share your experience</span><h3>Write a review</h3><p>Add a review to this page preview.</p><div class="review-submit-note"><i class="fas fa-info-circle" aria-hidden="true"></i><span>Reviews submitted here appear only in this browser. They are not sent to JNS Medical Centre.</span></div></div>
+                    <div class="review-form-intro"><span class="section-label">Share your experience</span><h3>Write a review</h3><p>Share feedback about your experience with JNS Medical Centre.</p><div class="review-submit-note"><i class="fas fa-info-circle" aria-hidden="true"></i><span>Your review will be submitted to JNS Medical Centre.</span></div></div>
                     <form id="reviewForm" class="review-form">
                         <div class="row g-3">
                             <div class="col-md-6"><label class="form-label" for="reviewName">Name</label><input class="form-control" id="reviewName" name="name" maxlength="60" autocomplete="name" required placeholder="Your name"></div>
                             <fieldset class="col-md-6 rating-fieldset"><legend class="form-label">Your rating</legend><div class="rating-picker" role="radiogroup" aria-label="Choose a rating from one to five stars"><span class="rating-choice"><input class="rating-radio" type="radio" id="reviewRating1" name="rating" value="1" aria-label="1 star" required><label class="rating-star" for="reviewRating1"><span aria-hidden="true">★</span></label></span><span class="rating-choice"><input class="rating-radio" type="radio" id="reviewRating2" name="rating" value="2" aria-label="2 stars"><label class="rating-star" for="reviewRating2"><span aria-hidden="true">★</span></label></span><span class="rating-choice"><input class="rating-radio" type="radio" id="reviewRating3" name="rating" value="3" aria-label="3 stars"><label class="rating-star" for="reviewRating3"><span aria-hidden="true">★</span></label></span><span class="rating-choice"><input class="rating-radio" type="radio" id="reviewRating4" name="rating" value="4" aria-label="4 stars"><label class="rating-star" for="reviewRating4"><span aria-hidden="true">★</span></label></span><span class="rating-choice"><input class="rating-radio" type="radio" id="reviewRating5" name="rating" value="5" aria-label="5 stars"><label class="rating-star" for="reviewRating5"><span aria-hidden="true">★</span></label></span></div><small class="form-text">Tap or click to choose your rating.</small></fieldset>
-                            <div class="col-12"><label class="form-label" for="reviewText">Your review</label><textarea class="form-control" id="reviewText" name="review" rows="3" maxlength="400" required aria-describedby="reviewWordGuidance" placeholder="Share a few words about your experience"></textarea><small class="form-text" id="reviewWordGuidance">Please write at least 30 words. <span id="reviewWordCount">0 words</span></small></div>
+                            <div class="col-12"><label class="form-label" for="reviewText">Your review</label><textarea class="form-control" id="reviewText" name="review" rows="3" maxlength="3000" required aria-describedby="reviewWordGuidance" placeholder="Share a few words about your experience"></textarea><small class="form-text" id="reviewWordGuidance">Please write at least 30 words. <span id="reviewWordCount">0 words</span></small></div>
                             <div class="col-12 d-flex flex-wrap align-items-center gap-3"><button class="btn btn-primary" type="submit">Post review <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i></button><p class="review-form-status mb-0" id="reviewStatus" role="status" aria-live="polite"></p></div>
                         </div>
                     </form>
@@ -640,7 +640,7 @@
                         <div class="review-success-icon" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"></circle><path d="M15 27l7 7 15-16"></path></svg></div>
                         <span class="section-label">Thank you</span>
                         <h3 id="reviewSuccessTitle">Your review is added</h3>
-                        <p id="reviewSuccessMessage">It is saved in this browser only and has not been sent to the clinic.</p>
+                        <p id="reviewSuccessMessage">Your review has been submitted to JNS Medical Centre.</p>
                         <button class="btn btn-primary" type="button" data-close-review-success>Done</button>
                     </div>
                 </div>
@@ -671,7 +671,7 @@
                                 <div class="col-md-6"><label for="homeName" class="form-label">Full Name <span
                                             aria-hidden="true">*</span></label><input class="form-control" id="homeName"
                                         name="name" autocomplete="name" placeholder="Your full name" required
-                                        minlength="2" maxlength="100"><small class="form-field-error" id="homeNameError"
+                                        minlength="2" maxlength="80"><small class="form-field-error" id="homeNameError"
                                         data-field-error hidden></small></div>
                                 <div class="col-md-6"><label for="homeEmail" class="form-label">Email Address <span
                                             aria-hidden="true">*</span></label><input class="form-control" type="email"
@@ -708,8 +708,7 @@
                                     class="col-12 d-flex flex-column flex-sm-row align-items-sm-center gap-3 enquiry-submit-row">
                                     <button class="btn btn-primary" type="submit">Review Enquiry <i
                                             class="fas fa-arrow-right ms-2" aria-hidden="true"></i></button>
-                                    <p class="form-hint mb-0">This form checks your details only. Call the clinic to
-                                        send your enquiry.</p>
+                                    <p class="form-hint mb-0">The clinic team will receive your enquiry and can contact you using the details provided.</p>
                                 </div>
                             </div>
                         </form>
@@ -743,10 +742,9 @@
                 <div class="success-check" aria-hidden="true"><svg viewBox="0 0 52 52">
                         <circle cx="26" cy="26" r="24" fill="none" />
                         <path d="M14 27l8 8 17-18" fill="none" />
-                    </svg></div><span class="section-label">Enquiry details checked</span>
+                    </svg></div><span class="section-label">Enquiry sent</span>
                 <h2 id="homeSuccessTitle">Thank you</h2>
-                <p id="homeSuccessDescription">Your details passed the form checks. This website is not connected to the
-                    clinic inbox, so your enquiry has not been sent. Please call the clinic to complete your enquiry.
+                <p id="homeSuccessDescription">Your enquiry has been sent to JNS Medical Centre. The clinic team can contact you using the details provided.
                 </p><a class="btn btn-primary" href="tel:04812582920">Call 0481 2582920</a><button class="btn btn-link"
                     type="button" data-close-success>Close</button>
             </div>

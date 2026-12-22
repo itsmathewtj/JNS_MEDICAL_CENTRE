@@ -1,6 +1,56 @@
 ﻿(() => {
   'use strict';
 
+  const API_BASE_URL = 'https://jnsmedicalcenterserver-tlt9mdq7.back4.app';
+  const TOKEN_KEY = 'jns-admin-token';
+  const EMAIL_KEY = 'jns-admin-email';
+  const tokenCreatedAt = Number(sessionStorage.getItem('jns-admin-token-created-at'));
+  const adminToken = sessionStorage.getItem(TOKEN_KEY);
+  if (!adminToken || !tokenCreatedAt || Date.now() - tokenCreatedAt >= 12 * 60 * 60 * 1000) {
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(EMAIL_KEY);
+    sessionStorage.removeItem('jns-admin-token-created-at');
+    window.location.replace('login.html');
+    return;
+  }
+  const clearAdminSession = () => {
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(EMAIL_KEY);
+    sessionStorage.removeItem('jns-admin-token-created-at');
+  };
+  const adminApi = async (path, options = {}) => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await fetch(`${API_BASE_URL}${path}`, {
+        ...options,
+        signal: controller.signal,
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(options.headers || {})
+        }
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (response.status === 401 || response.status === 403) {
+        clearAdminSession();
+        window.location.replace('login.html');
+      }
+      if (!response.ok) throw new Error(payload.error || payload.message || `Request failed (${response.status}).`);
+      return payload;
+    } finally { window.clearTimeout(timeout); }
+  };
+  const fetchApi = async (path) => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await fetch(`${API_BASE_URL}${path}`, { headers: { Accept: 'application/json' }, signal: controller.signal });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.message || `Request failed (${response.status}).`);
+      return payload;
+    } finally { window.clearTimeout(timeout); }
+  };
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
   const store = {
@@ -27,6 +77,8 @@
   const dialogCancel = $('#actionDialogCancel');
   const dialogOk = $('#actionDialogOk');
   const state = { view: 'dashboard', page: {}, query: '' };
+  let dashboardPayload = null;
+  let dashboardRecentRecords = new Map();
   const pageSize = 8;
   let dialogSave = null;
 
@@ -105,12 +157,31 @@
     return form;
   };
   const success = (title, message) => showDialog({ title, message, ok: 'Done' });
+  const showToast = (message) => {
+    const region = $('#toastRegion');
+    if (!region) return;
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.textContent = message;
+    region.append(toast);
+    window.setTimeout(() => toast.remove(), 5000);
+  };
 
   const getSubmissions = () => read(store.submissions);
   const getPatients = () => getSubmissions().filter((item) => Boolean(item.patientId));
   const getReviews = () => read(store.reviews).filter((review) => review && typeof review.name === 'string' && typeof review.text === 'string');
   const getAlerts = () => read(store.alerts);
   const saveSubmissions = (items) => write(store.submissions, items);
+  const addStreamAlert = (eventData) => {
+    const alerts = getAlerts();
+    alerts.unshift({
+      title: String(eventData.title || (eventData.kind === 'review' ? 'New website review' : 'New website enquiry')).slice(0, 120),
+      message: String(eventData.body || 'A new website submission was received.').slice(0, 1000),
+      priority: 'Normal',
+      createdAt: new Date().toISOString()
+    });
+    write(store.alerts, alerts.slice(0, 40));
+  };
 
   const rowAction = (label, action, id, danger = false) => {
     const button = document.createElement('button');
@@ -159,6 +230,14 @@
     cell.append(badge);
     row.append(cell);
   };
+  const formTypeLabel = (record) => {
+    const source = String(record.source || '');
+    if (source.startsWith('website-homecare-') || record.type === 'home_care') return 'Home Care Visit';
+    if (source.startsWith('website-appointment-') || source === 'website-homeEnquiryForm' || record.type === 'appointment') return 'Appointment Enquiry';
+    if (source === 'website-review-form' || record.type === 'review') return 'Patient Review';
+    if (source === 'website-contact-page' || source === 'website-quick-contact-popup' || record.type === 'contact_page' || record.type === 'contact') return 'General Contact';
+    return record.formLabel || String(record.type || 'Other').replaceAll('_', ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+  };
   const renderSubmissionRows = (target, items, start = 0, emptyMessage = 'No saved submissions yet. Choose New Record to add a browser preview.', mode = 'recent') => {
     const body = $(target);
     if (!body) return;
@@ -176,7 +255,13 @@
         setCell(row, summary || '—', 'enquiry-summary');
       } else {
         setCell(row, record.name);
-        setCell(row, record.formLabel || (record.type || 'contact').replaceAll('_', ' ').replace(/\b\w/g, (char) => char.toUpperCase()));
+        const typeCell = document.createElement('td');
+        const typeBadge = document.createElement('span');
+        typeBadge.className = 'form-type-badge';
+        typeBadge.textContent = formTypeLabel(record);
+        if (record.formLabel) typeBadge.title = record.formLabel;
+        typeCell.append(typeBadge);
+        row.append(typeCell);
         setCell(row, record.contact || record.email);
       }
       renderStatus(row, record);
@@ -360,35 +445,6 @@
     showDialog({ title: websiteForm ? 'Edit website submission' : 'Edit patient record', message: websiteForm ? 'Edit the submitted fields and update staff tracking.' : 'Update the patient and visit information below.', body: form, ok: 'Save changes', cancel: true, onSave: () => form.requestSubmit() });
   };
 
-  const editReview = (index) => {
-    const reviews = getReviews();
-    const review = reviews[index];
-    if (!review) return;
-    const form = makeForm([
-      makeField('Reviewer name', 'name', { placeholder: 'Reviewer name' }),
-      makeField('Rating', 'rating', { select: [[5, '5 stars'], [4, '4 stars'], [3, '3 stars'], [2, '2 stars'], [1, '1 star']] }),
-      makeField('Review message', 'text', { multiline: true, rows: 4, placeholder: 'Review message' })
-    ], (data) => {
-      const previous = review;
-      const updated = { ...review, name: String(data.get('name') || '').trim(), rating: Number(data.get('rating')), text: String(data.get('text') || '').trim() };
-      if (!updated.name || !updated.text) return;
-      reviews[index] = updated;
-      if (!write(store.reviews, reviews)) return success('Could not save review', 'Browser storage is unavailable. Please try again.');
-      const submissions = getSubmissions();
-      let mirrorChanged = false;
-      const nextSubmissions = submissions.map((item) => {
-        if (item.source !== 'website-review-form' || item.createdAt !== previous.submittedAt || item.name !== previous.name) return item;
-        mirrorChanged = true;
-        return { ...item, name: updated.name, rating: updated.rating, text: updated.text, message: updated.text };
-      });
-      if (mirrorChanged) saveSubmissions(nextSubmissions);
-      closeDialog(); renderReviews(); success('Review updated', 'The review changes were saved in this browser.');
-    });
-    form.elements.name.value = review.name || '';
-    form.elements.rating.value = String(Math.min(5, Math.max(1, Number(review.rating) || 5)));
-    form.elements.text.value = review.text || '';
-    showDialog({ title: 'Edit review', message: 'Update the review information.', body: form, ok: 'Save changes', cancel: true, onSave: () => form.requestSubmit() });
-  };
   const renderReviews = () => {
     const body = $('#reviewsTable');
     if (!body) return;
@@ -407,7 +463,7 @@
     });
     const maxPage = Math.max(0, Math.ceil(reviews.length / pageSize) - 1);
     state.page.reviews = Math.min(state.page.reviews || 0, maxPage);
-    if (!reviews.length) addEmptyRow(body, 'No reviews have been submitted in this browser yet.', 5);
+    if (!reviews.length) addEmptyRow(body, 'No reviews have been submitted in this browser yet.', 6);
     else {
       const fragment = document.createDocumentFragment();
       const pageStart = (state.page.reviews || 0) * pageSize;
@@ -417,10 +473,17 @@
         const rating = Math.min(5, Math.max(0, Number(review.rating) || 0));
         setCell(row, `${String.fromCharCode(9733).repeat(rating)}${String.fromCharCode(9734).repeat(5 - rating)}`);
         setCell(row, review.text);
+        const status = review.status || 'Approved';
+        const statusCell = document.createElement('td');
+        const statusBadge = document.createElement('span');
+        statusBadge.className = `status-badge status-${status.toLowerCase()}`;
+        statusBadge.textContent = status;
+        statusCell.append(statusBadge);
+        row.append(statusCell);
         setCell(row, dateLabel(review.submittedAt));
         const action = document.createElement('td');
-        const view = rowAction('View', 'view-review', String(allReviews.indexOf(review)));
-        action.append(view, rowAction('Edit', 'edit-review', String(allReviews.indexOf(review))), rowAction('Delete', 'delete-review', String(allReviews.indexOf(review)), true));
+        const index = String(allReviews.indexOf(review));
+        action.append(rowAction('Accept', 'accept-review', index), rowAction('Reject', 'reject-review', index, true));
         row.append(action);
         fragment.append(row);
       });
@@ -469,7 +532,14 @@
         const meta = document.createElement('small'); meta.textContent = [patient.age, patient.gender].filter(Boolean).join(' · ');
         nameCell.append(name, meta); row.append(nameCell);
         setCell(row, patient.contact || patient.email);
-        setCell(row, patient.department);
+        const departmentCell = document.createElement('td');
+        if (patient.department) {
+          const departmentBadge = document.createElement('span');
+          departmentBadge.className = 'form-type-badge';
+          departmentBadge.textContent = patient.department;
+          departmentCell.append(departmentBadge);
+        } else departmentCell.textContent = '—';
+        row.append(departmentCell);
         setCell(row, patient.dob);
         renderStatus(row, patient);
         const actions = document.createElement('td');
@@ -480,16 +550,115 @@
     }
     renderFooter('patients', patients.length, pageKey);
   };
-  const renderDashboardRows = () => {
-    const recent = getSubmissions().slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5);
+  const renderDashboardRows = (query = '') => {
+    if (dashboardPayload && Array.isArray(dashboardPayload.recent)) {
+      const body = $('#recentTable');
+      if (!body) return;
+      const records = dashboardPayload.recent.slice(0, 10).map((item) => ({
+        ...item,
+        id: String(item.id),
+        contact: item.phone || '',
+        formLabel: item.category || item.type || 'Website enquiry',
+        createdAt: item.created_at,
+        status: String(item.status || 'new').toLowerCase() === 'new' ? 'Pending' : String(item.status || 'Pending').replace(/^./, (letter) => letter.toUpperCase())
+      }));
+      dashboardRecentRecords = new Map(records.map((item) => [String(item.id), item]));
+      if (query) {
+        const term = query.toLowerCase();
+        const matching = records.filter((item) => `${item.name || ''} ${item.phone || ''} ${item.email || ''} ${item.category || ''} ${item.type || ''} ${item.status || ''}`.toLowerCase().includes(term));
+        records.splice(0, records.length, ...matching);
+      }
+      if (!records.length) return addEmptyRow(body, query ? 'No recent activity matches your search.' : 'No recent submissions yet.', 6);
+      const fragment = document.createDocumentFragment();
+      records.forEach((record) => {
+        const row = document.createElement('tr');
+        setCell(row, record.name || '—');
+        const categoryCell = document.createElement('td');
+        const badge = document.createElement('span');
+        badge.className = 'form-type-badge';
+        badge.textContent = record.formLabel;
+        categoryCell.append(badge);
+        row.append(categoryCell);
+        setCell(row, record.contact || record.email || '—');
+        renderStatus(row, record);
+        setCell(row, dateLabel(record.createdAt));
+        const actions = document.createElement('td');
+        actions.append(rowAction('View', 'view-dashboard-record', record.id));
+        row.append(actions);
+        fragment.append(row);
+      });
+      body.replaceChildren(fragment);
+      return;
+    }
+    let recent = getSubmissions().slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    if (query) recent = recent.filter((item) => `${item.name || ''} ${item.type || ''} ${item.contact || ''} ${item.email || ''} ${item.message || ''} ${item.status || ''}`.toLowerCase().includes(query.toLowerCase()));
+    recent = recent.slice(0, 5);
     const body = $('#recentTable');
     if (!body) return;
     if (!recent.length) return addEmptyRow(body, 'Your recent submissions will appear here.', 6);
     renderSubmissionRows('#recentTable', recent, 0);
   };
+  const showDashboardRecord = (record) => {
+    const fields = [
+      ['Name', record.name], ['Phone', record.phone], ['Email', record.email],
+      ['Type', record.type], ['Category', record.category], ['Status', record.status],
+      ['Submitted', dateLabel(record.created_at)]
+    ];
+    const container = document.createElement('div');
+    container.className = 'record-details';
+    fields.forEach(([labelText, value]) => {
+      if (value === undefined || value === null || value === '') return;
+      const field = document.createElement('div');
+      field.className = 'record-detail';
+      const label = document.createElement('b'); label.textContent = labelText;
+      const text = document.createElement('p'); text.textContent = String(value);
+      field.append(label, text); container.append(field);
+    });
+    showDialog({ title: 'Recent submission details', body: container, ok: 'Close' });
+  };
   const renderBreakdown = (items) => {
     const node = $('#submissionBreakdown');
     if (!node) return;
+    if (dashboardPayload && Array.isArray(dashboardPayload.breakdown)) {
+      const colors = ['#25a9bc', '#397ee3', '#965ad8', '#ef9a3d', '#32aa75', '#e46683'];
+      const entries = dashboardPayload.breakdown.filter((item) => item && Number(item.total) > 0);
+      const total = Math.max(0, Number(dashboardPayload.breakdownTotal) || 0);
+      node.replaceChildren();
+      const ring = document.createElement('div');
+      ring.className = `empty-ring${total ? ' has-data' : ''}`;
+      if (total) {
+        let offset = 0;
+        const stops = entries.map((item, index) => {
+          const start = offset;
+          offset += Number(item.total) / total * 100;
+          return `${colors[index % colors.length]} ${start}% ${offset}%`;
+        });
+        if (stops.length) ring.style.background = `conic-gradient(${stops.join(',')})`;
+      }
+      const center = document.createElement('span');
+      center.textContent = String(total);
+      const caption = document.createElement('small');
+      caption.textContent = 'Total';
+      center.append(caption);
+      ring.append(center);
+      node.append(ring);
+      const legend = document.createElement('div');
+      legend.className = 'breakdown-legend';
+      entries.forEach((item, index) => {
+        const label = document.createElement('span');
+        const marker = document.createElement('i');
+        marker.style.setProperty('--legend-color', colors[index % colors.length]);
+        label.append(marker, document.createTextNode(`${item.category} · ${item.total}`));
+        legend.append(label);
+      });
+      if (entries.length) node.append(legend);
+      else {
+        const note = document.createElement('p');
+        note.textContent = 'No submissions in this period.';
+        node.append(note);
+      }
+      return;
+    }
     const types = [
       ['contact', 'Contact', '#25a9bc', (item) => item.source === 'website-contact-page'],
       ['appointment', 'Appointments', '#397ee3', isAppointmentSubmission],
@@ -533,32 +702,103 @@
     });
     node.append(legend);
   };
+  const renderDashboardTrend = () => {
+    const chart = $('#submissionsChart');
+    const rows = dashboardPayload?.trend;
+    if (!chart || !Array.isArray(rows)) return;
+    chart.replaceChildren();
+    const filter = $('#chartTypeFilter')?.value || 'all';
+    const enquiries = rows.map((item) => Math.max(0, Number(item.enquiries) || 0));
+    const reviews = rows.map((item) => Math.max(0, Number(item.reviews) || 0));
+    const series = [];
+    if (filter !== 'reviews') series.push({ label: 'Enquiries', color: '#20a6b1', values: enquiries });
+    if (filter !== 'enquiries') series.push({ label: 'Reviews', color: '#8c62d6', values: reviews });
+    const max = Math.max(1, ...series.flatMap((item) => item.values));
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 700 185');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', `Daily ${filter === 'all' ? 'enquiry and review' : filter} counts from the last ${rows.length} days`);
+    [20, 60, 100, 140].forEach((y) => {
+      const line = document.createElementNS(svg.namespaceURI, 'line');
+      line.setAttribute('x1', '24'); line.setAttribute('x2', '680');
+      line.setAttribute('y1', String(y)); line.setAttribute('y2', String(y));
+      line.setAttribute('class', 'trend-gridline'); svg.append(line);
+    });
+    const xFor = (index) => rows.length < 2 ? 350 : 30 + index * 640 / (rows.length - 1);
+    series.forEach((item) => {
+      const points = item.values.map((value, index) => `${xFor(index)},${148 - value / max * 112}`).join(' ');
+      const path = document.createElementNS(svg.namespaceURI, 'polyline');
+      path.setAttribute('points', points || '30,148 670,148');
+      path.setAttribute('class', 'trend-line');
+      path.style.stroke = item.color;
+      svg.append(path);
+      item.values.forEach((value, index) => {
+        const dot = document.createElementNS(svg.namespaceURI, 'circle');
+        dot.setAttribute('cx', String(xFor(index)));
+        dot.setAttribute('cy', String(148 - value / max * 112));
+        dot.setAttribute('r', '3.5'); dot.setAttribute('class', 'trend-point');
+        dot.style.fill = item.color; svg.append(dot);
+      });
+    });
+    rows.forEach((item, index) => {
+      const label = document.createElementNS(svg.namespaceURI, 'text');
+      label.setAttribute('x', String(xFor(index))); label.setAttribute('y', '173');
+      label.setAttribute('text-anchor', 'middle'); label.setAttribute('class', 'trend-label');
+      const date = new Date(`${item.date}T12:00:00`);
+      label.textContent = Number.isNaN(date.getTime()) ? String(item.date || '') : new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(date);
+      svg.append(label);
+    });
+    chart.append(svg);
+  };
   const renderChart = (items) => {
     const chart = $('#submissionsChart');
     if (!chart) return;
+    if (dashboardPayload && Array.isArray(dashboardPayload.trend)) return renderDashboardTrend();
     chart.replaceChildren();
-    const days = Array.from({ length: 7 }, (_, index) => {
-      const date = new Date();
-      date.setHours(0, 0, 0, 0);
-      date.setDate(date.getDate() - (6 - index));
-      return date;
+    const typeFilter = $('#chartTypeFilter')?.value || 'all';
+    const rangeFilter = $('#chartRangeFilter')?.value || '7';
+    const filteredItems = items.filter((item) => {
+      if (typeFilter === 'contact') return item.source === 'website-contact-page';
+      if (typeFilter === 'appointment') return isAppointmentSubmission(item);
+      if (typeFilter === 'homecare') return isHomecareSubmission(item);
+      if (typeFilter === 'review') return item.source === 'website-review-form';
+      return true;
     });
-    const values = days.map((day) => items.filter((item) => {
+    const now = new Date();
+    let start;
+    if (rangeFilter === 'all') {
+      const dates = filteredItems.map((item) => asDate(item.createdAt)).filter(Boolean);
+      start = dates.length ? new Date(Math.min(...dates.map((date) => date.getTime()))) : new Date(now);
+      start.setHours(0, 0, 0, 0);
+      if (now.getTime() - start.getTime() < 7 * 86400000) start.setTime(now.getTime() - 7 * 86400000);
+    } else {
+      start = new Date(now);
+      start.setHours(0, 0, 0, 0);
+      start.setDate(start.getDate() - (Number(rangeFilter) - 1));
+    }
+    const end = new Date(now.getTime() + 1);
+    const bucketSize = Math.max(1, (end.getTime() - start.getTime()) / 7);
+    const values = Array(7).fill(0);
+    filteredItems.forEach((item) => {
       const created = asDate(item.createdAt);
-      return created && created.toDateString() === day.toDateString();
-    }).length);
+      if (!created || created < start || created > now) return;
+      const bucket = Math.min(6, Math.floor((created.getTime() - start.getTime()) / bucketSize));
+      values[bucket] += 1;
+    });
     const max = Math.max(1, ...values);
-    if (!items.length) {
+    if (!values.some((value) => value > 0)) {
       const empty = document.createElement('div');
       empty.className = 'chart-empty';
-      empty.textContent = 'Add browser preview records to see submission activity.';
+      const selectedPeriod = rangeFilter === 'all' ? 'the selected period' : `the last ${rangeFilter} days`;
+      empty.textContent = filteredItems.length ? `No ${typeFilter === 'all' ? 'submission' : typeFilter} activity was saved in ${selectedPeriod}.` : `No ${typeFilter === 'all' ? 'website' : typeFilter} submissions have been saved in this browser yet.`;
       chart.append(empty);
       return;
     }
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 700 185');
     svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', 'Saved submissions over the last seven days');
+    const typeLabel = typeFilter === 'all' ? 'all submission types' : typeFilter;
+    svg.setAttribute('aria-label', `Saved ${typeLabel} submissions for ${rangeFilter === 'all' ? 'all time' : `the last ${rangeFilter} days`}`);
     [20, 60, 100, 140].forEach((y) => {
       const line = document.createElementNS(svg.namespaceURI, 'line');
       line.setAttribute('x1', '24'); line.setAttribute('x2', '680'); line.setAttribute('y1', String(y)); line.setAttribute('y2', String(y)); line.setAttribute('class', 'trend-gridline'); svg.append(line);
@@ -571,17 +811,39 @@
       circle.setAttribute('cx', String(30 + index * 106)); circle.setAttribute('cy', String(145 - value / max * 110)); circle.setAttribute('r', '4'); circle.setAttribute('class', 'trend-point'); svg.append(circle);
       const label = document.createElementNS(svg.namespaceURI, 'text');
       label.setAttribute('x', String(30 + index * 106)); label.setAttribute('y', '173'); label.setAttribute('text-anchor', 'middle'); label.setAttribute('class', 'trend-label');
-      label.textContent = new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(days[index]); svg.append(label);
+      const bucketDate = new Date(start.getTime() + bucketSize * (index + .5));
+      label.textContent = rangeFilter === '7'
+        ? new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(bucketDate)
+        : new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(bucketDate);
+      svg.append(label);
     });
     chart.append(svg);
   };
   const renderStats = () => {
+    if (dashboardPayload?.stats) {
+      const stats = dashboardPayload.stats;
+      const values = {
+        statReviews: stats.totalReviews,
+        statFormSubmissions: stats.formSubmissions,
+        statToday: stats.receivedToday,
+        statContacts: stats.contactEnquiries,
+        statHomecare: stats.homeCareEnquiries,
+        patientsNavCount: stats.patients,
+        appointmentsNavCount: stats.appointmentEnquiries,
+        reviewNavCount: stats.totalReviews
+      };
+      Object.entries(values).forEach(([id, value]) => { const element = $(`#${id}`); if (element) element.textContent = String(Number(value) || 0); });
+      renderDashboardRows();
+      renderBreakdown([]);
+      renderChart([]);
+      return;
+    }
     const submissions = getSubmissions();
     const reviews = getReviews();
     const today = new Date().toDateString();
     const values = {
       statReviews: reviews.length,
-      statAppointments: getViewItems('appointments').length,
+      statFormSubmissions: submissions.length,
       statToday: submissions.filter((item) => String(item.source || '').startsWith('website-') && asDate(item.createdAt)?.toDateString() === today).length,
       statContacts: submissions.filter((item) => item.source === 'website-contact-page').length,
       statHomecare: getViewItems('homecare').length,
@@ -602,6 +864,143 @@
     renderTableView('appointments', 'appointments');
     renderPatients();
   };
+  const upsertApiReview = (apiReview) => {
+    if (!apiReview || apiReview.id == null || typeof apiReview.name !== 'string' || typeof apiReview.text !== 'string') return false;
+    const reviews = getReviews();
+    const existingIndex = reviews.findIndex((review) => String(review.id) === String(apiReview.id) || String(review.apiId) === String(apiReview.id));
+    const existing = existingIndex >= 0 ? reviews[existingIndex] : null;
+    const review = {
+      ...existing,
+      id: apiReview.id,
+      apiId: apiReview.id,
+      name: apiReview.name.slice(0, 80),
+      rating: Math.min(5, Math.max(1, Number(apiReview.rating) || 0)),
+      text: apiReview.text.slice(0, 3000),
+      submittedAt: apiReview.created_at || apiReview.submittedAt || existing?.submittedAt || new Date().toISOString(),
+      status: apiReview.status || existing?.status || 'Approved'
+    };
+    if (existingIndex >= 0) reviews[existingIndex] = review;
+    else reviews.push(review);
+    write(store.reviews, reviews);
+
+    const submissions = getSubmissions();
+    const mirror = submissions.findIndex((item) => item.source === 'website-review-form' && (String(item.id) === String(apiReview.id) || String(item.apiId) === String(apiReview.id)));
+    const record = {
+      id: `api-review-${apiReview.id}`,
+      apiId: apiReview.id,
+      source: 'website-review-form',
+      formLabel: 'Website Review Form',
+      type: 'review',
+      name: review.name,
+      rating: review.rating,
+      text: review.text,
+      message: review.text,
+      status: review.status,
+      createdAt: review.submittedAt
+    };
+    if (mirror >= 0) submissions[mirror] = { ...submissions[mirror], ...record };
+    else submissions.unshift(record);
+    saveSubmissions(submissions);
+    return true;
+  };
+  const syncApiReviews = async () => {
+    try {
+      const payload = await fetchApi('/api/reviews');
+      (Array.isArray(payload.reviews) ? payload.reviews : []).forEach(upsertApiReview);
+      renderAll();
+    } catch (error) {
+      const banner = $('#systemBanner');
+      if (banner) {
+        banner.textContent = error.name === 'AbortError' ? 'Review service timed out. Showing locally available records.' : 'Review service is currently unreachable. Showing locally available records.';
+        banner.hidden = false;
+      }
+    }
+  };
+  const syncDashboard = async () => {
+    const range = $('#chartRangeFilter')?.value || '7';
+    const days = Math.min(90, Math.max(1, Number.parseInt(range, 10) || 7));
+    try {
+      const payload = await adminApi(`/admin-api/dashboard?days=${days}`);
+      if (!payload || !payload.stats) throw new Error('The dashboard response is incomplete.');
+      dashboardPayload = {
+        stats: payload.stats,
+        trend: Array.isArray(payload.trend) ? payload.trend : [],
+        breakdown: Array.isArray(payload.breakdown) ? payload.breakdown : [],
+        breakdownTotal: payload.breakdownTotal,
+        recent: Array.isArray(payload.recent) ? payload.recent : []
+      };
+      const banner = $('#systemBanner');
+      if (banner && /dashboard service|dashboard data/i.test(banner.textContent)) banner.hidden = true;
+      renderAll();
+    } catch (error) {
+      const banner = $('#systemBanner');
+      if (banner) {
+        banner.textContent = error.name === 'AbortError'
+          ? 'Dashboard refresh timed out. Showing the last available data.'
+          : 'Dashboard data is temporarily unavailable. Showing saved browser data.';
+        banner.hidden = false;
+      }
+      if (!dashboardPayload) renderAll();
+    }
+  };
+
+  $$('.view-panel .page-heading').forEach((heading) => {
+    if (heading.querySelector('.page-refresh')) return;
+    const tools = document.createElement('div');
+    tools.className = 'page-heading-tools';
+    Array.from(heading.children).slice(1).forEach((child) => tools.append(child));
+    const refresh = document.createElement('button');
+    refresh.type = 'button';
+    refresh.className = 'secondary-button page-refresh';
+    refresh.setAttribute('aria-label', 'Refresh page data');
+    refresh.innerHTML = '<span aria-hidden="true">↻</span><span>Refresh</span>';
+    refresh.addEventListener('click', () => {
+      refresh.disabled = true;
+      refresh.classList.add('is-refreshing');
+      renderAll();
+      if (state.view === 'dashboard') void syncDashboard();
+      if (state.view === 'reviews') void syncApiReviews();
+      refresh.classList.remove('is-refreshing');
+      refresh.querySelector('span:last-child').textContent = 'Updated';
+      window.setTimeout(() => {
+        refresh.querySelector('span:last-child').textContent = 'Refresh';
+        refresh.disabled = false;
+      }, 900);
+    });
+    tools.append(refresh);
+    heading.append(tools);
+
+    const mobileActions = document.createElement('div');
+    mobileActions.className = 'mobile-page-actions';
+    const searchLabel = document.createElement('label');
+    searchLabel.className = 'mobile-page-search';
+    searchLabel.innerHTML = '<span aria-hidden="true">⌕</span>';
+    const search = document.createElement('input');
+    search.type = 'search';
+    search.placeholder = 'Search this page';
+    search.setAttribute('aria-label', 'Search records on this page');
+    search.dataset.mobilePageSearch = heading.closest('.view-panel')?.id.replace('view-', '') || '';
+    searchLabel.append(search);
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'mobile-add-record';
+    add.innerHTML = '<span aria-hidden="true">+</span> Add Record';
+    add.addEventListener('click', () => $('#newRecordButton')?.click());
+    mobileActions.append(searchLabel, add);
+    heading.after(mobileActions);
+    search.addEventListener('input', () => {
+      const view = search.dataset.mobilePageSearch;
+      const targets = { patients: '#patientsSearch', appointments: '#appointmentsSearch', reviews: '#reviewSearch', contact: '#contactSearch', homecare: '#homecareSearch' };
+      const target = targets[view] ? $(targets[view]) : null;
+      if (target) target.value = search.value;
+      if (view === 'patients') { state.page.patients = 0; renderPatients(); }
+      else if (view === 'appointments') { state.page.appointments = 0; renderTableView('appointments', 'appointments'); }
+      else if (view === 'reviews') { state.page.reviews = 0; renderReviews(); }
+      else if (view === 'contact') { state.page.contact = 0; renderTableView('contact', 'contact'); }
+      else if (view === 'homecare') { state.page.homecare = 0; renderTableView('homecare', 'homecare'); }
+      else renderDashboardRows(search.value.trim());
+    });
+  });
 
   const openNewRecord = () => {
     const form = document.createElement('form');
@@ -675,39 +1074,203 @@
     });
     showDialog({ title: 'Notifications', body: list });
   };
+  const mobilePageCopy = {
+    dashboard: ['Dashboard', 'Overview of your hospital administration and activities.'],
+    patients: ['Patients', 'Manage patient records and contact details.'],
+    appointments: ['Appointments', 'Monitor and manage appointment requests and schedules.'],
+    reviews: ['Reviews', 'View and manage patient and visitor feedback.'],
+    contact: ['Contact Enquiries', 'Manage patient enquiries and appointment requests in one place.'],
+    homecare: ['Home Care Enquiries', 'Review and manage home care visit requests.']
+  };
+  const applyResponsivePageCopy = () => {
+    const mobile = window.matchMedia('(max-width: 760px)').matches;
+    $$('.view-panel').forEach((panel) => {
+      const key = panel.id.replace('view-', '');
+      const heading = $('.page-heading', panel);
+      const title = $('h1', heading);
+      const subtitle = heading?.querySelector(':scope > div:first-child > p:last-child');
+      if (!heading || !title || !subtitle) return;
+      if (!heading.dataset.desktopTitle) {
+        heading.dataset.desktopTitle = title.innerHTML;
+        heading.dataset.desktopSubtitle = subtitle.textContent;
+      }
+      if (mobile && mobilePageCopy[key]) {
+        title.textContent = mobilePageCopy[key][0];
+        subtitle.textContent = mobilePageCopy[key][1];
+      } else {
+        title.innerHTML = heading.dataset.desktopTitle;
+        subtitle.textContent = heading.dataset.desktopSubtitle;
+      }
+    });
+  };
+  applyResponsivePageCopy();
+  window.matchMedia('(max-width: 760px)').addEventListener('change', applyResponsivePageCopy);
+
   const switchView = (view) => {
     state.view = view;
-    const titles = { dashboard: 'Dashboard Overview', patients: 'Patients', appointments: 'Appointments', reviews: 'Reviews', contact: 'Contact Enquiries', homecare: 'Home Care Enquiries' };
+    const titles = { dashboard: 'Dashboard', patients: 'Patients', appointments: 'Appointments', reviews: 'Reviews', contact: 'Contact Enquiries', homecare: 'Home Care Enquiries' };
+    const subtitles = {
+      dashboard: 'Hospital administration overview.',
+      patients: 'Manage patient records.',
+      appointments: 'Manage appointment requests.',
+      reviews: 'Manage patient feedback.',
+      contact: 'Manage incoming enquiries.',
+      homecare: 'Manage home care requests.'
+    };
     $$('.side-link[data-view]').forEach((item) => item.classList.toggle('is-active', item.dataset.view === view));
     $$('.view-panel').forEach((panel) => panel.classList.toggle('is-visible', panel.id === `view-${view}`));
     const title = $('#topbarTitle'); if (title) title.textContent = titles[view] || 'Dashboard Overview';
-    sidebar?.classList.remove('is-open'); scrim?.classList.remove('is-visible');
-    if (view === 'patients') renderPatients();
+    const subtitle = $('#topbarSubtitle'); if (subtitle) subtitle.textContent = subtitles[view] || 'JNS Medical Centre administration.';
+    applyResponsivePageCopy();
+    sidebar?.classList.remove('is-open'); scrim?.classList.remove('is-visible'); document.body.classList.remove('admin-sidebar-open');
+    if (view === 'dashboard') void syncDashboard();
+    else if (view === 'patients') renderPatients();
     else if (view === 'appointments') renderTableView('appointments', 'appointments');
-    else if (view === 'reviews') renderReviews();
+    else if (view === 'reviews') { renderReviews(); void syncApiReviews(); }
     else if (view === 'contact') renderTableView('contact', 'contact');
     else if (view === 'homecare') renderTableView('homecare', 'homecare');
   };
 
   $$('.side-link[data-view]').forEach((button) => button.addEventListener('click', () => switchView(button.dataset.view)));
   $$('[data-open-view]').forEach((button) => button.addEventListener('click', () => switchView(button.dataset.openView)));
-  $('#menuToggle')?.addEventListener('click', () => { sidebar?.classList.toggle('is-open'); scrim?.classList.toggle('is-visible'); });
-  scrim?.addEventListener('click', () => { sidebar?.classList.remove('is-open'); scrim.classList.remove('is-visible'); });
+  $('#menuToggle')?.addEventListener('click', () => {
+    const open = !sidebar?.classList.contains('is-open');
+    sidebar?.classList.toggle('is-open', open);
+    scrim?.classList.toggle('is-visible', open);
+    document.body.classList.toggle('admin-sidebar-open', open);
+  });
+  scrim?.addEventListener('click', () => { sidebar?.classList.remove('is-open'); scrim.classList.remove('is-visible'); document.body.classList.remove('admin-sidebar-open'); });
   $('#logoutButton')?.addEventListener('click', () => {
     showDialog({
       title: 'Sign out?',
       message: 'Are you sure you want to sign out of the JNS Medical Centre admin panel?',
       ok: 'Sign out',
       cancel: true,
-      onSave: () => { window.location.href = 'login.html'; }
+      onSave: async () => {
+        dialogOk.disabled = true;
+        try { await adminApi('/admin-api/logout', { method: 'POST' }); }
+        catch (error) { /* Clear the local session even when the service is unreachable. */ }
+        clearAdminSession();
+        window.location.replace('login.html');
+      }
     });
+  });
+  const openPasswordChange = () => {
+    const form = document.createElement('form');
+    form.className = 'modal-form';
+    const currentField = makeField('Current password', 'currentPassword', { type: 'password', placeholder: 'Enter your current password' });
+    const nextField = makeField('New password', 'newPassword', { type: 'password', placeholder: 'At least 8 characters' });
+    const confirmField = makeField('Confirm new password', 'confirmPassword', { type: 'password', placeholder: 'Enter the new password again' });
+    nextField.querySelector('input').minLength = 8;
+    confirmField.querySelector('input').minLength = 8;
+    form.append(currentField, nextField, confirmField);
+    showDialog({
+      title: 'Change password',
+      message: 'Choose a new password with at least eight characters.',
+      body: form,
+      ok: 'Update password',
+      cancel: true,
+      onSave: async () => {
+        if (!form.reportValidity()) return;
+        const values = new FormData(form);
+        const newPassword = String(values.get('newPassword') || '');
+        if (newPassword !== String(values.get('confirmPassword') || '')) {
+          dialogMessage.textContent = 'The new passwords do not match.';
+          dialogMessage.hidden = false;
+          return;
+        }
+        dialogOk.disabled = true;
+        try {
+          await adminApi('/admin-api/change-password', {
+            method: 'POST',
+            body: JSON.stringify({ currentPassword: String(values.get('currentPassword') || ''), newPassword })
+          });
+          closeDialog();
+          success('Password updated', 'Your admin password has been changed.');
+        } catch (error) {
+          dialogMessage.textContent = error.name === 'AbortError' ? 'The password service timed out. Please try again.' : error.message || 'The password could not be changed. Please try again.';
+          dialogMessage.hidden = false;
+        } finally { dialogOk.disabled = false; }
+      }
+    });
+  };
+  const profileToggle = $('#adminProfileToggle');
+  const profileMenu = $('#adminProfileMenu');
+  const closeProfileMenu = () => {
+    if (!profileToggle || !profileMenu) return;
+    profileMenu.hidden = true;
+    profileToggle.setAttribute('aria-expanded', 'false');
+    profileToggle.setAttribute('aria-label', 'Open administrator profile menu');
+  };
+  profileToggle?.addEventListener('click', () => {
+    const isOpen = profileToggle.getAttribute('aria-expanded') === 'true';
+    profileMenu.hidden = isOpen;
+    profileToggle.setAttribute('aria-expanded', String(!isOpen));
+    profileToggle.setAttribute('aria-label', isOpen ? 'Open administrator profile menu' : 'Close administrator profile menu');
+  });
+  const emailLabel = $('#adminEmailLabel');
+  if (emailLabel) emailLabel.textContent = sessionStorage.getItem(EMAIL_KEY) || 'Admin';
+  const profileMenuName = $('.profile-menu-heading b');
+  if (profileMenuName) profileMenuName.textContent = sessionStorage.getItem(EMAIL_KEY) || 'Admin';
+  $('#profileMenuChangePassword')?.addEventListener('click', () => { closeProfileMenu(); openPasswordChange(); });
+  $('#profileMenuSignout')?.addEventListener('click', () => {
+    closeProfileMenu();
+    $('#logoutButton')?.click();
+  });
+  $('#profileMenuNavigation')?.addEventListener('click', () => {
+    closeProfileMenu();
+    sidebar?.classList.add('is-open');
+    scrim?.classList.add('is-visible');
+    document.body.classList.add('admin-sidebar-open');
+  });
+  document.addEventListener('click', (event) => {
+    if (!profileMenu?.hidden && !profileMenu.contains(event.target) && !profileToggle?.contains(event.target)) closeProfileMenu();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && profileMenu && !profileMenu.hidden) {
+      closeProfileMenu();
+      profileToggle?.focus();
+    }
   });
   $('#newRecordButton')?.addEventListener('click', openNewRecord);
   $('#notificationsButton')?.addEventListener('click', openNotifications);
+  if ('EventSource' in window) {
+    const adminEvents = new EventSource(`${API_BASE_URL}/admin-api/stream?token=${encodeURIComponent(adminToken)}`);
+    adminEvents.addEventListener('new', (event) => {
+      try {
+        const incoming = JSON.parse(event.data);
+        addStreamAlert(incoming);
+        void syncDashboard();
+        if (incoming.kind === 'review' && state.view === 'reviews') void syncApiReviews();
+        showToast(String(incoming.title || 'New website submission').slice(0, 120));
+      } catch (error) { /* Ignore malformed stream events and keep the dashboard running. */ }
+    });
+    adminEvents.addEventListener('change', () => {
+      void syncDashboard();
+      if (state.view === 'reviews') void syncApiReviews();
+    });
+  }
+  const mobileSearchToggle = $('#mobileSearchToggle');
+  mobileSearchToggle?.addEventListener('click', () => {
+    const topbar = $('.admin-topbar');
+    const open = topbar?.classList.toggle('mobile-search-open') || false;
+    mobileSearchToggle.setAttribute('aria-expanded', String(open));
+    mobileSearchToggle.setAttribute('aria-label', open ? 'Close search' : 'Open search');
+    if (open) $('#globalSearch')?.focus();
+  });
+  $('#globalSearch')?.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      $('.admin-topbar')?.classList.remove('mobile-search-open');
+      mobileSearchToggle?.setAttribute('aria-expanded', 'false');
+      mobileSearchToggle?.setAttribute('aria-label', 'Open search');
+    }
+  });
   window.addEventListener('storage', (event) => {
     if (event.key === store.submissions) renderAll();
   });
   $('#reviewApply')?.addEventListener('click', renderReviews);
+  $('#chartRangeFilter')?.addEventListener('change', () => { void syncDashboard(); });
+  $('#chartTypeFilter')?.addEventListener('change', () => renderDashboardTrend());
   $('#contactApply')?.addEventListener('click', () => { state.page.contact = 0; renderTableView('contact', 'contact'); });
   $('#homecareApply')?.addEventListener('click', () => { state.page.homecare = 0; renderTableView('homecare', 'homecare'); });
   $('#appointmentsApply')?.addEventListener('click', () => { state.page.appointments = 0; renderTableView('appointments', 'appointments'); });
@@ -746,37 +1309,23 @@
     const button = event.target.closest('[data-row-action]');
     if (!button) return;
     const id = button.dataset.recordId;
-    if (button.dataset.rowAction === 'view-review') {
-      const review = getReviews()[Number(id)];
-      if (review) {
-        const details = document.createElement('div'); details.className = 'record-details';
-        [['Reviewer name', review.name], ['Rating', `${review.rating || 0} out of 5 stars`], ['Review message', review.text], ['Submitted', dateLabel(review.submittedAt)]].forEach(([labelText, value]) => {
-          if (!value) return;
-          const field = document.createElement('div'); field.className = `record-detail${labelText === 'Review message' ? ' record-detail-wide' : ''}`;
-          const label = document.createElement('b'); label.textContent = labelText;
-          const text = document.createElement('p'); text.textContent = String(value);
-          field.append(label, text); details.append(field);
-        });
-        showDialog({ title: 'Review details', body: details });
-      }
-      return;
-    }
-    if (button.dataset.rowAction === 'edit-review') {
-      editReview(Number(id));
-      return;
-    }
-    if (button.dataset.rowAction === 'delete-review') {
+    if (button.dataset.rowAction === 'accept-review' || button.dataset.rowAction === 'reject-review') {
       const index = Number(id);
       const reviews = getReviews();
       const review = reviews[index];
       if (!review) return;
-      showDialog({ title: 'Delete this review?', message: `Remove the review from ${review.name}?`, ok: 'Delete review', cancel: true, onSave: () => {
-        reviews.splice(index, 1);
-        write(store.reviews, reviews);
-        const submissions = getSubmissions();
-        saveSubmissions(submissions.filter((item) => !(item.source === 'website-review-form' && item.createdAt === review.submittedAt && item.name === review.name)));
-        closeDialog(); renderAll(); success('Review deleted', 'The review was removed from this browser.');
-      } });
+      const status = button.dataset.rowAction === 'accept-review' ? 'Approved' : 'Rejected';
+      reviews[index] = { ...review, status };
+      if (!write(store.reviews, reviews)) return success('Could not update review', 'Browser storage is unavailable. Please try again.');
+      const submissions = getSubmissions().map((item) => item.source === 'website-review-form'
+        && item.createdAt === review.submittedAt && item.name === review.name
+        ? { ...item, status }
+        : item);
+      saveSubmissions(submissions);
+      renderAll();
+      success(status === 'Approved' ? 'Review accepted' : 'Review rejected', status === 'Approved'
+        ? 'This review is now approved and can appear on the website.'
+        : 'This review has been rejected and will not appear on the website.');
       return;
     }
     const record = getSubmissions().find((item) => item.id === id);
@@ -794,8 +1343,8 @@
   $('#actionDialogOk')?.addEventListener('click', () => { if (dialogSave) dialogSave(); else closeDialog(); });
   dialog?.addEventListener('click', (event) => { if (event.target === dialog) closeDialog(); });
 
+  if (window.matchMedia('(max-width: 760px)').matches) switchView(state.view);
+  else if (state.view === 'dashboard') void syncDashboard();
   renderAll();
   window.addEventListener('pageshow', renderAll);
-  const clock = $('#dashboardClock');
-  if (clock) clock.textContent = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date());
 })();
