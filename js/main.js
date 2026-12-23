@@ -316,6 +316,13 @@
     document.addEventListener('DOMContentLoaded', () => {
         installContactPopup();
         installVisitGuide();
+        if (!document.querySelector('.floating-contact-actions')) {
+            const contactActions = document.createElement('div');
+            contactActions.className = 'floating-contact-actions';
+            contactActions.setAttribute('aria-label', 'Contact JNS Medical Centre');
+            contactActions.innerHTML = '<a class="floating-contact-link floating-call" href="tel:04812582920" aria-label="Call JNS Medical Centre at 0481 2582920"><svg class="floating-contact-orbit" viewBox="0 0 76 76" aria-hidden="true"><defs><path id="callOrbitPath" d="M38 38m-32 0a32 32 0 1 1 64 0a32 32 0 1 1-64 0"></path></defs><text><textPath href="#callOrbitPath">CALL US NOW · CALL US NOW ·</textPath></text></svg><span class="floating-contact-button"><i class="fas fa-phone-alt" aria-hidden="true"></i></span></a><a class="floating-contact-link floating-whatsapp" href="https://wa.me/919447470725" target="_blank" rel="noopener noreferrer" aria-label="Chat with JNS Medical Centre on WhatsApp"><svg class="floating-contact-orbit" viewBox="0 0 76 76" aria-hidden="true"><defs><path id="whatsappOrbitPath" d="M38 38m-32 0a32 32 0 1 1 64 0a32 32 0 1 1-64 0"></path></defs><text><textPath href="#whatsappOrbitPath">CHAT WITH US · CHAT WITH US ·</textPath></text></svg><span class="floating-contact-button"><i class="fab fa-whatsapp" aria-hidden="true"></i></span></a>';
+            document.body.append(contactActions);
+        }
         const clinicMapDialog = document.getElementById('clinicMapDialog');
         if (clinicMapDialog) {
             let mapTrigger = null;
