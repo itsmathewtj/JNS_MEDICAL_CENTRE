@@ -1,11 +1,23 @@
-CREATE TABLE IF NOT EXISTS reviews (
+﻿CREATE TABLE IF NOT EXISTS reviews (
   id BIGSERIAL PRIMARY KEY,
   reviewer_name VARCHAR(100) NOT NULL,
   email VARCHAR(254),
   rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
   message VARCHAR(400) NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'Received' CHECK (status IN ('Received', 'Approved', 'Hidden')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'Received';
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'reviews_status_check'
+      AND conrelid = 'reviews'::regclass
+  ) THEN
+    ALTER TABLE reviews ADD CONSTRAINT reviews_status_check
+      CHECK (status IN ('Received', 'Approved', 'Hidden'));
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS form_submissions (
   id BIGSERIAL PRIMARY KEY,

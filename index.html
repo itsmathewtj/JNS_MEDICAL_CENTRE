@@ -606,19 +606,12 @@
                 <div class="section-heading reveal">
                     <span class="eyebrow">Patient Stories</span>
                     <h2 id="reviews-title">Kind words, shared with care</h2>
-                    <p>Fictional examples for layout preview only; these names and comments are not genuine patient feedback.</p>
+                    <p id="reviewSummary" aria-live="polite">Loading reviews…</p>
+                    <small id="reviewLiveStatus" class="form-text" aria-live="polite">Connecting to live reviews…</small>
                 </div>
-                <div class="review-marquee" aria-label="Patient story examples scrolling horizontally">
+                <div class="review-marquee" aria-label="Patient reviews scrolling horizontally">
                     <div class="review-track">
                         <div class="review-track-group" id="reviewList" aria-live="polite">
-                    <article class="review-quote"><span class="review-stars" aria-label="5 out of 5 stars">★★★★★</span><blockquote>“The team took time to explain what would happen during our visit, answered our questions clearly, and helped our family feel more prepared before we arrived at the centre that day.”</blockquote><div class="review-author"><span class="review-avatar" aria-hidden="true">AN</span><div><strong>Anjana Nair</strong></div></div></article>
-                    <article class="review-quote"><span class="review-stars" aria-label="4 out of 5 stars">★★★★<span class="star-muted">★</span></span><blockquote>“From the first phone call, we found it easy to ask about timings and services. Everyone we spoke with was courteous, and the information helped us plan our family visit comfortably.”</blockquote><div class="review-author"><span class="review-avatar" aria-hidden="true">AR</span><div><strong>Arun Raj</strong></div></div></article>
-                    <article class="review-quote"><span class="review-stars" aria-label="5 out of 5 stars">★★★★★</span><blockquote>“We appreciated how patiently the staff listened to our concerns and explained the next steps in simple language. It made the visit feel organised, reassuring, and easier to manage as parents.”</blockquote><div class="review-author"><span class="review-avatar" aria-hidden="true">MS</span><div><strong>Meera Suresh</strong></div></div></article>
-                    <article class="review-quote"><span class="review-stars" aria-label="5 out of 5 stars">★★★★★</span><blockquote>“Our family had a pleasant experience from the moment we arrived. The team was kind, answered our questions without rushing, and made sure we understood the information shared with us.”</blockquote><div class="review-author"><span class="review-avatar" aria-hidden="true">FS</span><div><strong>Fathima Shaji</strong></div></div></article>
-                    <article class="review-quote"><span class="review-stars" aria-label="4 out of 5 stars">★★★★<span class="star-muted">★</span></span><blockquote>“Arranging our enquiry was straightforward, and the staff gave us helpful guidance about what to ask next. We valued the friendly communication and the considerate attention during our visit together.”</blockquote><div class="review-author"><span class="review-avatar" aria-hidden="true">NJ</span><div><strong>Nithin Joseph</strong></div></div></article>
-                    <article class="review-quote"><span class="review-stars" aria-label="5 out of 5 stars">★★★★★</span><blockquote>“We felt listened to throughout the conversation, and the information was shared in a clear and thoughtful way. It helped us feel more comfortable planning care for our family together.”</blockquote><div class="review-author"><span class="review-avatar" aria-hidden="true">LM</span><div><strong>Lakshmi Menon</strong></div></div></article>
-                    <article class="review-quote"><span class="review-stars" aria-label="4 out of 5 stars">★★★★<span class="star-muted">★</span></span><blockquote>“The visit felt organised, and the team treated our questions with patience. We received useful information about the listed services and left with a clearer idea of the next steps.”</blockquote><div class="review-author"><span class="review-avatar" aria-hidden="true">AR</span><div><strong>Abdul Rahman</strong></div></div></article>
-                    <article class="review-quote"><span class="review-stars" aria-label="5 out of 5 stars">★★★★★</span><blockquote>“Clear communication made a difference for us. The staff listened carefully, explained what we needed to know, and helped our family feel welcome during the time we spent at the centre.”</blockquote><div class="review-author"><span class="review-avatar" aria-hidden="true">DM</span><div><strong>Divya Mohan</strong></div></div></article>
                         </div>
                     </div>
                 </div>
@@ -627,7 +620,7 @@
                     <div class="review-form-intro"><span class="section-label">Share your experience</span><h3>Write a review</h3><p>Share feedback about your experience with JNS Medical Centre.</p><div class="review-submit-note"><i class="fas fa-info-circle" aria-hidden="true"></i><span>Your review will be submitted to JNS Medical Centre.</span></div></div>
                     <form id="reviewForm" class="review-form">
                         <div class="row g-3">
-                            <div class="col-md-6"><label class="form-label" for="reviewName">Name</label><input class="form-control" id="reviewName" name="name" maxlength="60" autocomplete="name" required placeholder="Your name"></div>
+                            <div class="col-md-6"><label class="form-label" for="reviewName">Name</label><input class="form-control" id="reviewName" name="name" maxlength="80" autocomplete="name" required placeholder="Your name"></div>
                             <fieldset class="col-md-6 rating-fieldset"><legend class="form-label">Your rating</legend><div class="rating-picker" role="radiogroup" aria-label="Choose a rating from one to five stars"><span class="rating-choice"><input class="rating-radio" type="radio" id="reviewRating1" name="rating" value="1" aria-label="1 star" required><label class="rating-star" for="reviewRating1"><span aria-hidden="true">★</span></label></span><span class="rating-choice"><input class="rating-radio" type="radio" id="reviewRating2" name="rating" value="2" aria-label="2 stars"><label class="rating-star" for="reviewRating2"><span aria-hidden="true">★</span></label></span><span class="rating-choice"><input class="rating-radio" type="radio" id="reviewRating3" name="rating" value="3" aria-label="3 stars"><label class="rating-star" for="reviewRating3"><span aria-hidden="true">★</span></label></span><span class="rating-choice"><input class="rating-radio" type="radio" id="reviewRating4" name="rating" value="4" aria-label="4 stars"><label class="rating-star" for="reviewRating4"><span aria-hidden="true">★</span></label></span><span class="rating-choice"><input class="rating-radio" type="radio" id="reviewRating5" name="rating" value="5" aria-label="5 stars"><label class="rating-star" for="reviewRating5"><span aria-hidden="true">★</span></label></span></div><small class="form-text">Tap or click to choose your rating.</small></fieldset>
                             <div class="col-12"><label class="form-label" for="reviewText">Your review</label><textarea class="form-control" id="reviewText" name="review" rows="3" maxlength="3000" required aria-describedby="reviewWordGuidance" placeholder="Share a few words about your experience"></textarea><small class="form-text" id="reviewWordGuidance">Please write at least 30 words. <span id="reviewWordCount">0 words</span></small></div>
                             <div class="col-12 d-flex flex-wrap align-items-center gap-3"><button class="btn btn-primary" type="submit">Post review <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i></button><p class="review-form-status mb-0" id="reviewStatus" role="status" aria-live="polite"></p></div>
@@ -639,8 +632,8 @@
                         <button class="review-success-close" type="button" aria-label="Close confirmation" data-close-review-success>&times;</button>
                         <div class="review-success-icon" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"></circle><path d="M15 27l7 7 15-16"></path></svg></div>
                         <span class="section-label">Thank you</span>
-                        <h3 id="reviewSuccessTitle">Your review is added</h3>
-                        <p id="reviewSuccessMessage">Your review has been submitted to JNS Medical Centre.</p>
+                        <h3 id="reviewSuccessTitle">Review submitted</h3>
+                        <p id="reviewSuccessMessage">Your review was submitted successfully.</p>
                         <button class="btn btn-primary" type="button" data-close-review-success>Done</button>
                     </div>
                 </div>
@@ -690,6 +683,7 @@
                                         <option value="" selected disabled>Choose a department</option>
                                         <option>Pediatrics</option>
                                         <option>General Medicine</option>
+                                        <option>Home Care</option>
                                         <option>Other listed service</option>
                                     </select><small class="form-field-error" id="homeDepartmentError" data-field-error
                                         hidden></small></div>
@@ -744,7 +738,7 @@
                         <path d="M14 27l8 8 17-18" fill="none" />
                     </svg></div><span class="section-label">Enquiry sent</span>
                 <h2 id="homeSuccessTitle">Thank you</h2>
-                <p id="homeSuccessDescription">Your enquiry has been sent to JNS Medical Centre. The clinic team can contact you using the details provided.
+                <p id="homeSuccessDescription">Your enquiry was sent to the clinic team.
                 </p><a class="btn btn-primary" href="tel:04812582920">Call 0481 2582920</a><button class="btn btn-link"
                     type="button" data-close-success>Close</button>
             </div>
@@ -796,7 +790,7 @@
             aria-hidden="true"></i></button>
     <script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="js/main.js"></script>
+    <script src="js/main.js?v=public-reviews-api-20261223"></script>
 </body>
 
 </html>

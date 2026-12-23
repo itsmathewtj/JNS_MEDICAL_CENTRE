@@ -1,45 +1,66 @@
 ﻿(() => {
     'use strict';
 
-    const JNS_API_BASE_URL = '';
-    const requestJnsApi = async (path, options = {}) => {
+    const PUBLIC_API_BASE_URL = 'https://flowers-felt-pregnant-chassis.trycloudflare.com';
+    const publicApiRequest = async (path, options = {}) => {
+        const { expectedStatus, ...requestOptions } = options;
+        let response;
         const controller = new AbortController();
-        const timeout = window.setTimeout(() => controller.abort(), 8000);
+        const timeout = window.setTimeout(() => controller.abort(), 15000);
         try {
-            const localPath = path === '/api/reviews' ? '/api/ingest' : path === '/api/enquiries' ? '/api/ingest' : path;
-            const body = options.body ? JSON.parse(options.body) : {};
-            const ingestBody = path === '/api/reviews'
-                ? { kind: 'review', values: { name: body.name, rating: body.rating, review: body.text } }
-                : path === '/api/enquiries'
-                    ? { kind: body.type === 'contact' ? 'contact' : 'home', values: { name: body.name, phone: body.phone, email: body.email, department: body.department, enquiryType: body.enquiryType, subject: body.subject, message: body.message } }
-                    : body;
-            const response = await fetch(`${JNS_API_BASE_URL}${localPath}`, {
-                ...options,
+            response = await fetch(`${PUBLIC_API_BASE_URL}${path}`, {
+                ...requestOptions,
                 signal: controller.signal,
-                headers: { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) },
-                ...(options.body ? { body: JSON.stringify(ingestBody) } : {})
+                headers: { Accept: 'application/json', ...(requestOptions.body ? { 'Content-Type': 'application/json' } : {}), ...(requestOptions.headers || {}) },
+                cache: 'no-store'
             });
-            const payload = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(payload.message || payload.error || `Request failed (${response.status}).`);
-            if (path === '/api/reviews' && payload.item) return { ...payload.item, id: payload.item.id, name: payload.item.reviewer_name, text: payload.item.message };
-            if (path === '/api/enquiries' && payload.ok) return { id: payload.id, message: 'Thank you. Your enquiry has been received.' };
-            return payload;
+        } catch (error) {
+            if (error.name === 'AbortError') throw new Error('The service took too long to respond. Please try again.');
+            throw new Error('Could not reach the service. Please check your connection and try again.');
         } finally {
             window.clearTimeout(timeout);
         }
-    };
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const saveWebsiteAdminRecord = (record) => {
-        try {
-            const saved = JSON.parse(localStorage.getItem('jns-admin-preview-submissions') || '[]');
-            const records = Array.isArray(saved) ? saved : [];
-            localStorage.setItem('jns-admin-preview-submissions', JSON.stringify([record, ...records]));
-            return true;
-        } catch (error) {
-            return false;
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            const validationErrors = Array.isArray(payload.errors)
+                ? payload.errors.map((item) => typeof item === 'string' ? item : item?.message).filter(Boolean).join(' ')
+                : typeof payload.errors === 'string' ? payload.errors : '';
+            const error = new Error(payload.error || payload.message || validationErrors || `The service returned an error (${response.status}).`);
+            error.status = response.status;
+            throw error;
         }
+        if (expectedStatus && response.status !== expectedStatus) {
+            throw new Error(payload.error || payload.message || `The enquiry service returned an unexpected response (${response.status}).`);
+        }
+        return payload;
     };
 
+    const submitPublicEnquiry = async (values) => {
+        const type = String(values.type || '').trim();
+        const name = String(values.name || '').trim();
+        const phone = String(values.phone || '').trim();
+        const email = String(values.email || '').trim();
+        const message = String(values.message || '').trim();
+        if (!['contact', 'home_care', 'appointment'].includes(type)) throw new Error('Choose a valid enquiry type.');
+        if (!name) throw new Error('Name is required.');
+        if (!phone || phone.replace(/\D/g, '').length < 7) throw new Error('Enter a valid phone number.');
+        if (!message) throw new Error('Message is required.');
+        if (type !== 'home_care' && !email) throw new Error('Email is required for this enquiry.');
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email address.');
+        const payload = { type, name, phone, message };
+        if (email) payload.email = email;
+        ['department', 'enquiryType', 'subject'].forEach((key) => {
+            const value = String(values[key] || '').trim();
+            if (value) payload[key] = value;
+        });
+        const result = await publicApiRequest('/api/enquiries', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+            expectedStatus: 201
+        });
+        return { ...result, message: result.message || 'Your enquiry was sent to the clinic team.' };
+    };
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const installContactPopup = () => {
         const markup = `
             <div class="contact-popup-overlay" id="contactPopup" aria-hidden="true">
@@ -60,7 +81,7 @@
                     </div>
                 </section>
             </div>
-            <div class="contact-popup-success" id="contactPopupSuccess" role="status" aria-live="polite" aria-hidden="true"><div class="contact-success-card" tabindex="-1"><span class="contact-success-icon" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23" fill="none"/><path d="M14 27l8 8 17-18" fill="none"/></svg></span><span class="section-label">Enquiry sent to the clinic</span><h2>Thank you!</h2><p>Your enquiry has been sent to JNS Medical Centre. The clinic team can contact you using the details provided.</p><a href="tel:04812582920">Call 0481 2582920</a></div></div>`;
+            <div class="contact-popup-success" id="contactPopupSuccess" role="status" aria-live="polite" aria-hidden="true"><div class="contact-success-card" tabindex="-1"><span class="contact-success-icon" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23" fill="none"/><path d="M14 27l8 8 17-18" fill="none"/></svg></span><span class="section-label">Submission received</span><h2>Thank you!</h2><p>Your enquiry was sent to the clinic team.</p><a href="tel:04812582920">Call 0481 2582920</a></div></div>`;
         document.body.insertAdjacentHTML('beforeend', markup);
 
         const overlay = document.getElementById('contactPopup');
@@ -72,6 +93,21 @@
         let lastTrigger = null;
         let successTimer = null;
         let closeTimer = null;
+        let isSubmitting = false;
+        const popupEnquiryType = () => {
+            const appointmentRequest = Boolean(lastTrigger && /\/appointment\.html$/i.test(new URL(lastTrigger.href, window.location.href).pathname));
+            const requestedType = String(lastTrigger?.dataset.enquiryType || lastTrigger?.closest('[data-enquiry-type]')?.dataset.enquiryType || '').toLowerCase().replace(/[\s-]+/g, '_');
+            if (requestedType === 'homecare' || requestedType === 'home_care') return 'home_care';
+            if (requestedType === 'appointment' || appointmentRequest) return 'appointment';
+            return 'contact';
+        };
+        const setPopupEmailRequirement = (required) => {
+            const email = form.querySelector('[name="email"]');
+            if (!email) return;
+            email.required = required;
+            const marker = email.closest('.contact-popup-field')?.querySelector('label span');
+            if (marker) marker.hidden = !required;
+        };
         const focusable = () => Array.from(dialog.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled])')).filter((item) => item.offsetParent !== null);
         const restoreTriggerFocus = () => {
             if (lastTrigger && document.contains(lastTrigger) && lastTrigger.offsetParent !== null) lastTrigger.focus();
@@ -101,6 +137,7 @@
         };
         const openPopup = (trigger) => {
             lastTrigger = trigger;
+            setPopupEmailRequirement(popupEnquiryType() !== 'home_care');
             window.clearTimeout(closeTimer);
             overlay.classList.add('is-open');
             overlay.setAttribute('aria-hidden', 'false');
@@ -155,6 +192,9 @@
 
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
+            if (isSubmitting) return;
+            const type = popupEnquiryType();
+            setPopupEmailRequirement(type !== 'home_care');
             const invalid = fields.filter((field) => {
                 field.setCustomValidity('');
                 if (field.name === 'phone' && field.value.trim() && field.value.replace(/\D/g, '').length < 7) field.setCustomValidity('Enter a phone number with at least 7 digits.');
@@ -170,39 +210,32 @@
                 return;
             }
             const popupData = new FormData(form);
-            const appointmentRequest = Boolean(lastTrigger && /\/appointment\.html$/i.test(new URL(lastTrigger.href, window.location.href).pathname));
-            const requestedType = String(lastTrigger?.dataset.enquiryType || lastTrigger?.closest('[data-enquiry-type]')?.dataset.enquiryType || '').toLowerCase().replace(/[\s-]+/g, '_');
-            const enquiryType = requestedType === 'homecare' || requestedType === 'home_care' ? 'home_care' : requestedType === 'appointment' || appointmentRequest ? 'appointment' : 'contact';
-            const popupRecord = {
-                id: null,
-                source: appointmentRequest ? 'website-appointment-modal' : 'website-quick-contact-popup',
-                formLabel: appointmentRequest ? 'Book Appointment Modal' : 'Website Quick Contact',
-                type: enquiryType === 'contact' ? 'contact_page' : enquiryType,
-                name: String(popupData.get('name') || '').trim(), email: String(popupData.get('email') || '').trim(),
-                contact: String(popupData.get('phone') || '').trim(), message: String(popupData.get('message') || '').trim(),
-                status: 'Pending', createdAt: new Date().toISOString()
-            };
             const submitButton = form.querySelector('[type="submit"]');
-            if (submitButton) { submitButton.disabled = true; submitButton.setAttribute('aria-busy', 'true'); }
+            const originalButton = submitButton?.innerHTML;
+            isSubmitting = true;
+            if (submitButton) { submitButton.disabled = true; submitButton.setAttribute('aria-busy', 'true'); submitButton.textContent = 'Sending…'; }
             let response;
             try {
-                response = await requestJnsApi('/api/enquiries', {
-                    method: 'POST',
-                    body: JSON.stringify({ type: enquiryType, name: popupRecord.name, phone: popupRecord.contact, email: popupRecord.email, message: popupRecord.message, enquiryType: appointmentRequest ? 'Appointment' : enquiryType === 'home_care' ? 'Home Care Visit' : 'Contact' })
+                response = await submitPublicEnquiry({
+                    type,
+                    name: String(popupData.get('name') || '').trim(), email: String(popupData.get('email') || '').trim(),
+                    phone: String(popupData.get('phone') || '').trim(), message: String(popupData.get('message') || '').trim(),
+                    enquiryType: type === 'home_care' ? 'Home Care' : type === 'appointment' ? 'Appointment' : 'Contact',
+                    subject: type === 'home_care' ? 'Home Care enquiry' : type === 'appointment' ? 'Appointment request' : 'Contact enquiry'
                 });
             } catch (requestError) {
                 const errorBox = form.querySelector('.contact-popup-error');
-                errorBox.textContent = requestError.name === 'AbortError' ? 'The enquiry service took too long to respond. Please try again.' : 'The enquiry could not be sent right now. Please try again shortly or call the clinic.';
+                errorBox.textContent = requestError.message || 'The enquiry could not be sent right now. Please try again shortly or call the clinic.';
                 errorBox.hidden = false;
-                if (submitButton) { submitButton.disabled = false; submitButton.removeAttribute('aria-busy'); }
+                isSubmitting = false;
+                if (submitButton) { submitButton.disabled = false; submitButton.removeAttribute('aria-busy'); submitButton.innerHTML = originalButton; }
                 return;
             }
-            popupRecord.id = response.id;
-            saveWebsiteAdminRecord(popupRecord);
             form.querySelector('.contact-popup-error').hidden = true;
             const successCopy = success.querySelector('p');
-            if (successCopy) successCopy.textContent = 'Your enquiry has been sent to JNS Medical Centre. The clinic team can contact you using the details provided.';
-            if (submitButton) { submitButton.disabled = false; submitButton.removeAttribute('aria-busy'); }
+            if (successCopy) successCopy.textContent = response.message;
+            isSubmitting = false;
+            if (submitButton) { submitButton.disabled = false; submitButton.removeAttribute('aria-busy'); submitButton.innerHTML = originalButton; }
             closePopup(false);
             success.classList.add('is-visible');
             success.setAttribute('aria-hidden', 'false');
@@ -331,7 +364,6 @@
         const reviewStatus = document.getElementById('reviewStatus');
         const reviewSuccessModal = document.getElementById('reviewSuccessModal');
         if (reviewForm && reviewList && reviewStatus) {
-            const storageKey = 'jns-review-submissions';
             const reviewTrack = reviewList.closest('.review-track');
             const reviewText = reviewForm.querySelector('#reviewText');
             const reviewWordCount = document.getElementById('reviewWordCount');
@@ -349,6 +381,7 @@
             const makeReviewCard = (review) => {
                 const card = document.createElement('article');
                 card.className = 'review-quote';
+                card.dataset.reviewId = String(review.id);
                 const stars = document.createElement('span');
                 stars.className = 'review-stars';
                 stars.textContent = `${'★'.repeat(review.rating)}${'☆'.repeat(5 - review.rating)}`;
@@ -365,7 +398,10 @@
                 const name = document.createElement('strong');
                 name.textContent = review.name;
                 const note = document.createElement('small');
-                note.textContent = 'Patient review';
+                const date = review.created_at ? new Date(review.created_at) : null;
+                note.textContent = date && !Number.isNaN(date.getTime())
+                    ? date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+                    : 'Patient review';
                 identity.append(name, note);
                 author.append(avatar, identity);
                 card.append(stars, quote, author);
@@ -381,36 +417,120 @@
                 clone.setAttribute('aria-hidden', 'true');
                 reviewTrack.append(clone);
             };
-            try {
-                const savedReviews = JSON.parse(window.localStorage.getItem(storageKey) || '[]');
-                if (Array.isArray(savedReviews)) savedReviews.slice(-20).forEach((review) => {
-                    if (review && (!review.status || review.status === 'Approved') && typeof review.name === 'string' && typeof review.text === 'string' && Number.isInteger(Number(review.rating)) && Number(review.rating) >= 1 && Number(review.rating) <= 5) {
-                        const card = makeReviewCard({ name: review.name.slice(0, 80), text: review.text.slice(0, 3000), rating: Number(review.rating) });
-                        if (review.id != null) card.dataset.apiReviewId = String(review.id);
-                        reviewList.append(card);
-                    }
-                });
-            } catch (error) {
-                reviewStatus.textContent = 'Browser storage is unavailable; reviews will remain visible until you leave this page.';
-            }
-            refreshReviewClone();
-            const appendApiReview = (review) => {
-                if (!review || review.id == null || reviewList.querySelector(`[data-api-review-id="${String(review.id).replace(/["\\]/g, '')}"]`)) return;
-                const name = String(review.name || '').trim();
-                const text = String(review.text || review.review || '').trim();
-                const rating = Number(review.rating);
-                if (!name || !text || !Number.isInteger(rating) || rating < 1 || rating > 5) return;
-                const card = makeReviewCard({ name: name.slice(0, 80), text: text.slice(0, 3000), rating });
-                card.dataset.apiReviewId = String(review.id);
-                reviewList.append(card);
+            const reviewSummary = document.getElementById('reviewSummary');
+            const reviewLiveStatus = document.getElementById('reviewLiveStatus');
+            const getReviewSearchQuery = () => new URLSearchParams(window.location.search).get('q')?.trim() || '';
+            let displayedReviews = [];
+            let reviewCount = 0;
+            let averageRating = 0;
+            let reviewStream = null;
+            let reviewFetchVersion = 0;
+            let isSubmittingReview = false;
+            const summaryText = () => `${reviewCount} ${reviewCount === 1 ? 'review' : 'reviews'} · average ${averageRating.toFixed(1)} / 5`;
+            const setReviewSummary = (count, average) => {
+                reviewCount = Math.max(0, Number(count) || 0);
+                averageRating = Number.isFinite(Number(average)) ? Number(average) : 0;
+                if (reviewSummary) reviewSummary.textContent = summaryText();
+            };
+            const normalizedReview = (value) => {
+                if (!value || typeof value !== 'object') return null;
+                const name = String(value.name ?? '').trim();
+                const text = String(value.text ?? '').trim();
+                const rating = Number(value.rating);
+                if (!name || !text || !Number.isInteger(rating) || rating < 1 || rating > 5) return null;
+                return { id: String(value.id ?? `${name}|${rating}|${text}`), name, text, rating, created_at: value.created_at || '' };
+            };
+            const renderReviews = (message = '') => {
+                reviewList.replaceChildren();
+                if (!displayedReviews.length) {
+                    const empty = document.createElement('article');
+                    empty.className = 'review-empty-state';
+                    empty.setAttribute('role', 'status');
+                    empty.classList.add('review-quote');
+                    const emptyMessage = document.createElement('p');
+                    emptyMessage.textContent = message || (getReviewSearchQuery() ? 'No reviews match your search.' : 'No reviews have been shared yet.');
+                    empty.append(emptyMessage);
+                    reviewList.append(empty);
+                } else {
+                    displayedReviews.forEach((review) => reviewList.append(makeReviewCard(review)));
+                }
+                reviewList.setAttribute('aria-busy', 'false');
                 refreshReviewClone();
             };
-            requestJnsApi('/api/reviews').then((payload) => {
-                (Array.isArray(payload.reviews) ? payload.reviews : []).forEach(appendApiReview);
-            }).catch(() => {
-                if (!reviewList.querySelector('.review-quote')) reviewStatus.textContent = 'Reviews are temporarily unavailable. Please try again shortly.';
-            });
-            if ('EventSource' in window) {
+            const loadReviews = async ({ loading = false } = {}) => {
+                const requestVersion = ++reviewFetchVersion;
+                if (loading) {
+                    reviewList.setAttribute('aria-busy', 'true');
+                    if (reviewSummary) reviewSummary.textContent = 'Loading reviews…';
+                    renderReviews('Loading reviews…');
+                    reviewList.setAttribute('aria-busy', 'true');
+                }
+                const searchQuery = getReviewSearchQuery();
+                const query = searchQuery ? `?q=${encodeURIComponent(searchQuery)}` : '';
+                try {
+                    const payload = await publicApiRequest(`/api/reviews${query}`);
+                    if (requestVersion !== reviewFetchVersion) return false;
+                    const incoming = Array.isArray(payload.reviews) ? payload.reviews.map(normalizedReview).filter(Boolean) : [];
+                    displayedReviews = Array.from(new Map(incoming.map((review) => [review.id, review])).values());
+                    setReviewSummary(payload.count, payload.average);
+                    renderReviews();
+                    return true;
+                } catch (error) {
+                    if (requestVersion !== reviewFetchVersion) return false;
+                    if (displayedReviews.length) {
+                        setReviewSummary(reviewCount, averageRating);
+                        renderReviews();
+                    } else {
+                        if (reviewSummary) reviewSummary.textContent = 'Reviews are temporarily unavailable.';
+                        renderReviews('Reviews could not be loaded. Please try again later.');
+                    }
+                    return false;
+                }
+            };
+            void loadReviews({ loading: true });
+            const connectReviewStream = () => {
+                if (typeof EventSource === 'undefined' || reviewStream) return;
+                const source = new EventSource(`${PUBLIC_API_BASE_URL}/api/reviews/stream`);
+                reviewStream = source;
+                source.addEventListener('open', () => {
+                    if (reviewStream !== source) return;
+                    if (reviewLiveStatus) reviewLiveStatus.textContent = 'Live updates connected.';
+                });
+                source.addEventListener('review', (event) => {
+                    if (reviewStream !== source) return;
+                    let incoming; let eventPayload;
+                    try { eventPayload = JSON.parse(event.data); incoming = normalizedReview(eventPayload?.review ?? eventPayload); }
+                    catch { return; }
+                    const searchQuery = getReviewSearchQuery();
+                    if (incoming && !displayedReviews.some((review) => review.id === incoming.id)) {
+                        const matchesSearch = !searchQuery || `${incoming.name} ${incoming.text}`.toLowerCase().includes(searchQuery.toLowerCase());
+                        if (matchesSearch) displayedReviews = [incoming, ...displayedReviews];
+                        const nextCount = Number(eventPayload?.count);
+                        const nextAverage = Number(eventPayload?.average);
+                        if (Number.isFinite(nextCount) && Number.isFinite(nextAverage)) setReviewSummary(nextCount, nextAverage);
+                        else if (matchesSearch) setReviewSummary(reviewCount + 1, ((averageRating * reviewCount) + incoming.rating) / (reviewCount + 1));
+                        renderReviews();
+                    }
+                    void loadReviews();
+                });
+                source.addEventListener('error', () => {
+                    if (reviewStream !== source) return;
+                    if (reviewLiveStatus) reviewLiveStatus.textContent = 'Live updates reconnecting…';
+                });
+            };
+            const closeReviewStream = () => {
+                if (!reviewStream) return;
+                reviewStream.close();
+                reviewStream = null;
+            };
+            if (typeof EventSource !== 'undefined') {
+                connectReviewStream();
+                window.addEventListener('pagehide', closeReviewStream);
+                window.addEventListener('pageshow', (event) => {
+                    if (event.persisted) connectReviewStream();
+                });
+            } else if (reviewLiveStatus) {
+                reviewLiveStatus.textContent = 'Live updates are unavailable in this browser.';
             }
             const mobileReviewQuery = window.matchMedia('(max-width: 767.98px)');
             const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -478,56 +598,44 @@
             }
             reviewForm.addEventListener('submit', async (event) => {
                 event.preventDefault();
+                if (isSubmittingReview) return;
                 updateReviewWordCount();
                 if (!reviewForm.reportValidity()) return;
                 const formData = new FormData(reviewForm);
-                const review = {
-                    name: String(formData.get('name') || '').trim().slice(0, 60),
-                    rating: Math.min(5, Math.max(1, Number(formData.get('rating')) || 0)),
-                    text: String(formData.get('review') || '').trim().slice(0, 3000),
-                    status: 'Approved',
-                    submittedAt: new Date().toISOString()
-                };
-                if (!review.name || !review.text) return;
+                const review = { name: String(formData.get('name') || '').trim(), rating: Number(formData.get('rating')), text: String(formData.get('review') || '').trim() };
+                if (!review.name || review.name.length > 80) { reviewStatus.textContent = 'Enter a name using no more than 80 characters.'; return; }
+                if (!Number.isInteger(review.rating) || review.rating < 1 || review.rating > 5) { reviewStatus.textContent = 'Choose a rating from 1 to 5.'; return; }
+                if (review.text.length > 3000 || countWords(review.text) < 30) { reviewStatus.textContent = 'Your review must contain at least 30 words and no more than 3000 characters.'; return; }
                 const submitButton = reviewForm.querySelector('[type="submit"]');
+                isSubmittingReview = true;
                 if (submitButton) { submitButton.disabled = true; submitButton.setAttribute('aria-busy', 'true'); }
-                let response;
                 try {
-                    response = await requestJnsApi('/api/reviews', { method: 'POST', body: JSON.stringify({ name: review.name, rating: review.rating, text: review.text }) });
+                    const response = await publicApiRequest('/api/reviews', { method: 'POST', body: JSON.stringify(review) });
+                    reviewStatus.textContent = response.message || 'Thank you. Your review was submitted successfully.';
+                    if (reviewSuccessModal) {
+                        const successMessage = document.getElementById('reviewSuccessMessage');
+                        if (successMessage) successMessage.textContent = response.message || 'Your review was submitted successfully.';
+                    }
+                    reviewForm.reset();
+                    updateReviewWordCount();
+                    updateRatingStars();
+                    void loadReviews();
+                    if (reviewSuccessModal) {
+                        reviewSuccessModal.classList.add('is-visible');
+                        reviewSuccessModal.setAttribute('aria-hidden', 'false');
+                        document.body.classList.add('dialog-open');
+                        const closeButton = reviewSuccessModal.querySelector('[data-close-review-success]');
+                        if (closeButton) closeButton.focus();
+                    }
                 } catch (error) {
-                    reviewStatus.textContent = error.name === 'AbortError' ? 'The review service took too long to respond. Please try again.' : 'The review could not be submitted right now. Please try again shortly.';
+                    reviewStatus.textContent = error.message || 'The review could not be submitted. Please try again.';
+                } finally {
+                    isSubmittingReview = false;
                     if (submitButton) { submitButton.disabled = false; submitButton.removeAttribute('aria-busy'); }
-                    return;
-                }
-                review.id = response.id;
-                appendApiReview({ ...review, id: response.id });
-                saveWebsiteAdminRecord({
-                    id: response.id,
-                    source: 'website-review-form', formLabel: 'Website Review Form', type: 'review',
-                    name: review.name, rating: review.rating, message: review.text, text: review.text,
-                    status: 'Approved', createdAt: review.submittedAt
-                });
-                try {
-                    const savedReviews = JSON.parse(window.localStorage.getItem(storageKey) || '[]');
-                    const nextReviews = Array.isArray(savedReviews) ? savedReviews : [];
-                    nextReviews.push(review);
-                    window.localStorage.setItem(storageKey, JSON.stringify(nextReviews.slice(-20)));
-                    reviewStatus.textContent = response.message || 'Thank you for your review!';
-                } catch (error) {
-                    reviewStatus.textContent = response.message || 'Thank you for your review!';
-                }
-                if (submitButton) { submitButton.disabled = false; submitButton.removeAttribute('aria-busy'); }
-                reviewForm.reset();
-                updateReviewWordCount();
-                updateRatingStars();
-                if (reviewSuccessModal) {
-                    reviewSuccessModal.classList.add('is-visible');
-                    reviewSuccessModal.setAttribute('aria-hidden', 'false');
-                    document.body.classList.add('dialog-open');
-                    const closeButton = reviewSuccessModal.querySelector('[data-close-review-success]');
-                    if (closeButton) closeButton.focus();
                 }
             });
+            const reviewName = reviewForm.querySelector('#reviewName');
+            if (reviewName) reviewName.maxLength = 80;
         }
 
         const page = window.location.pathname.split('/').pop() || 'index.html';
@@ -640,6 +748,14 @@
             const fields = Array.from(enquiryForm.querySelectorAll('input, select, textarea'));
             const errorSummary = enquiryForm.querySelector('.form-error-summary');
             let wasSubmitted = false;
+            let isSubmittingEnquiry = false;
+            const departmentField = enquiryForm.querySelector('[name="department"]');
+            const emailField = enquiryForm.querySelector('[name="email"]');
+            const updateEmailRequirement = () => {
+                if (!emailField || enquiryForm.id !== 'homeEnquiryForm') return;
+                emailField.required = String(departmentField?.value || '').trim().toLowerCase() !== 'home care';
+            };
+            updateEmailRequirement();
             const fieldError = (field) => {
                 if (field.validity.valueMissing) return 'Please complete this field.';
                 if (field.validity.typeMismatch) return 'Enter a valid email address.';
@@ -667,6 +783,7 @@
             };
             fields.forEach((field) => {
                 const update = () => {
+                    if (field === departmentField) updateEmailRequirement();
                     if (!wasSubmitted) return;
                     validateField(field);
                     if (errorSummary && fields.every((item) => item.checkValidity())) errorSummary.hidden = true;
@@ -683,6 +800,8 @@
             };
             enquiryForm.addEventListener('submit', async (event) => {
                 event.preventDefault();
+                if (isSubmittingEnquiry) return;
+                updateEmailRequirement();
                 wasSubmitted = true;
                 enquiryForm.classList.add('was-validated');
                 const invalidFields = fields.filter((field) => !validateField(field));
@@ -695,57 +814,49 @@
                 }
                 const data = new FormData(enquiryForm);
                 const isContactPage = enquiryForm.id === 'contactEnquiryForm';
-                const requestedType = String(enquiryForm.dataset.enquiryType || '').toLowerCase().replace(/[\s-]+/g, '_');
-                const selectedType = String(data.get('enquiryType') || '').toLowerCase();
-                const isHomeCare = requestedType === 'home_care' || /homecare|home-care/i.test(enquiryForm.id) || /home\s*visit|home\s*care/.test(selectedType);
-                const isAppointment = requestedType === 'appointment' || (!isContactPage && !isHomeCare) || /appointment/.test(selectedType);
-                const apiType = isHomeCare ? 'home_care' : isAppointment ? 'appointment' : 'contact';
-                const formRecord = {
-                    id: null,
-                    source: isContactPage ? 'website-contact-page' : 'website-appointment-homepage-form',
-                    formLabel: isContactPage ? 'Website Contact Page' : 'Homepage Appointment Enquiry',
-                    type: apiType === 'contact' ? 'contact_page' : apiType,
-                    name: String(data.get('name') || '').trim(), email: String(data.get('email') || '').trim(),
-                    contact: String(data.get('phone') || '').trim(), department: String(data.get('department') || '').trim(),
-                    enquiryType: String(data.get('enquiryType') || '').trim(), subject: String(data.get('subject') || '').trim(),
-                    message: String(data.get('message') || '').trim(), status: 'Pending', createdAt: new Date().toISOString()
-                };
+                const department = String(data.get('department') || '').trim();
+                const apiType = isContactPage ? 'contact' : department.toLowerCase() === 'home care' ? 'home_care' : 'appointment';
                 const submitButton = enquiryForm.querySelector('[type="submit"]');
-                if (submitButton) { submitButton.disabled = true; submitButton.setAttribute('aria-busy', 'true'); }
+                const originalButton = submitButton?.innerHTML;
+                isSubmittingEnquiry = true;
+                if (submitButton) { submitButton.disabled = true; submitButton.setAttribute('aria-busy', 'true'); submitButton.textContent = 'Sending…'; }
                 let response;
                 try {
-                    response = await requestJnsApi('/api/enquiries', {
-                        method: 'POST',
-                        body: JSON.stringify({
-                            type: isContactPage ? 'contact' : 'appointment',
-                            name: formRecord.name,
-                            phone: formRecord.contact,
-                            ...(formRecord.email ? { email: formRecord.email } : {}),
-                            message: formRecord.message,
-                            ...(formRecord.department ? { department: formRecord.department } : {}),
-                            ...(formRecord.enquiryType ? { enquiryType: formRecord.enquiryType } : {}),
-                            ...(formRecord.subject ? { subject: formRecord.subject } : {})
-                        })
+                    response = await submitPublicEnquiry({
+                        type: apiType,
+                        ...Object.fromEntries(data.entries()),
+                        department,
+                        enquiryType: data.get('enquiryType') || (apiType === 'home_care' ? 'Home Care' : apiType === 'appointment' ? 'Appointment' : 'Contact'),
+                        subject: data.get('subject') || (apiType === 'home_care' ? 'Home Care enquiry' : apiType === 'appointment' ? 'Appointment request' : 'Contact enquiry')
                     });
                 } catch (requestError) {
                     if (errorSummary) {
-                        errorSummary.textContent = requestError.name === 'AbortError' ? 'The enquiry service took too long to respond. Please try again.' : 'Your enquiry could not be sent right now. Please try again shortly or call the clinic.';
+                        errorSummary.textContent = requestError.message || 'Your enquiry could not be sent right now. Please try again shortly or call the clinic.';
                         errorSummary.hidden = false;
                     }
-                    if (submitButton) { submitButton.disabled = false; submitButton.removeAttribute('aria-busy'); }
+                    isSubmittingEnquiry = false;
+                    if (submitButton) { submitButton.disabled = false; submitButton.removeAttribute('aria-busy'); submitButton.innerHTML = originalButton; }
                     return;
                 }
-                formRecord.id = response.id;
-                saveWebsiteAdminRecord(formRecord);
-                if (submitButton) { submitButton.disabled = false; submitButton.removeAttribute('aria-busy'); }
+                isSubmittingEnquiry = false;
+                if (submitButton) { submitButton.disabled = false; submitButton.removeAttribute('aria-busy'); submitButton.innerHTML = originalButton; }
                 if (errorSummary) errorSummary.hidden = true;
                 const successDescription = successDialog.querySelector('#contactSuccessDescription, #homeSuccessDescription');
-                if (successDescription) successDescription.textContent = 'Your enquiry has been sent to JNS Medical Centre. The clinic team can contact you using the details provided.';
+                if (successDescription) successDescription.textContent = response.message;
                 successDialog.classList.add('is-open');
                 successDialog.setAttribute('aria-hidden', 'false');
                 document.body.classList.add('dialog-open');
                 const closeButton = successDialog.querySelector('[data-close-success]');
                 if (closeButton) closeButton.focus();
+                enquiryForm.reset();
+                wasSubmitted = false;
+                updateEmailRequirement();
+                fields.forEach((field) => {
+                    field.setCustomValidity('');
+                    field.removeAttribute('aria-invalid');
+                    const error = document.getElementById(`${field.id}Error`);
+                    if (error) { error.textContent = ''; error.hidden = true; }
+                });
             });
             successDialog.querySelectorAll('[data-close-success]').forEach((button) => button.addEventListener('click', closeSuccess));
             successDialog.addEventListener('click', (event) => {

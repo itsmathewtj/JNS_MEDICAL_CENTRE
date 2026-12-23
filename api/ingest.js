@@ -1,4 +1,4 @@
-import { neon } from '@neondatabase/serverless';
+﻿import { neon } from '@neondatabase/serverless';
 import crypto from 'node:crypto';
 
 const db = () => {
@@ -24,7 +24,7 @@ export default async function handler(req, res) {
   try {
     const body = bodyOf(req);
     const kind = text(body.kind, 20);
-    if (!['review', 'contact', 'home'].includes(kind)) return res.status(400).json({ error: 'Unknown form type.' });
+    if (!['review', 'contact', 'appointment', 'home', 'home-care'].includes(kind)) return res.status(400).json({ error: 'Unknown form type.' });
     const values = body.values && typeof body.values === 'object' && !Array.isArray(body.values) ? body.values : {};
     const clean = Object.fromEntries(Object.entries(values).slice(0, 40).map(([key, value]) => [text(key, 80), text(String(value ?? ''), 4000)]));
     const email = text(clean.email, 254).toLowerCase();
@@ -41,9 +41,9 @@ export default async function handler(req, res) {
       if (name.length < 2 || message.split(/\s+/).filter(Boolean).length < 30 || !Number.isInteger(rating) || rating < 1 || rating > 5) return res.status(400).json({ error: 'Please provide your name, a review of at least 30 words, and a valid rating.' });
       const rows = await database`INSERT INTO reviews (reviewer_name, email, rating, message) VALUES (${name}, ${email || null}, ${rating}, ${message}) RETURNING id, reviewer_name, email, rating, message, created_at`;
       await recordActivity(database, 'review_submitted', rows[0].id);
-      return res.status(201).json({ ok: true, item: rows[0] });
+      return res.status(201).json({ ok: true, item: rows[0], message: 'Thank you. Your review was sent to the clinic team for review.' });
     }
-    const formTypes = { contact: 'contact', home: 'appointment', 'home-care': 'home_care' };
+    const formTypes = { contact: 'contact', appointment: 'appointment', home: 'appointment', 'home-care': 'appointment' };
     const formType = formTypes[kind];
     if (!formType) return res.status(400).json({ error: 'Unknown form type.' });
     const fullName = text(clean.name, 100);
@@ -53,7 +53,7 @@ export default async function handler(req, res) {
     if (phone && !/^[+()0-9 -]{7,30}$/.test(phone)) return res.status(400).json({ error: 'Enter a valid phone number.' });
     const rows = await database`INSERT INTO form_submissions (form_type, full_name, email, phone, payload) VALUES (${formType}, ${fullName}, ${email || null}, ${phone || null}, ${JSON.stringify(clean)}::jsonb) RETURNING id, created_at`;
     await recordActivity(database, 'form_submitted', rows[0].id, { form_type: formType });
-    return res.status(201).json({ ok: true, id: rows[0].id });
+    return res.status(201).json({ ok: true, id: rows[0].id, message: 'Your enquiry was sent to the clinic team.' });
   } catch (error) {
     console.error('Submission ingestion error:', error.message);
     return res.status(500).json({ error: 'Your submission could not be saved. Please try again or call the clinic.' });

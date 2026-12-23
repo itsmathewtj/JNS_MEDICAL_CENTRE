@@ -2,41 +2,36 @@
   'use strict';
   const form = document.getElementById('loginForm');
   if (!form) return;
-  const errorBox = document.getElementById('loginError');
   const password = document.getElementById('adminPassword');
   const toggle = document.getElementById('togglePassword');
-  toggle.addEventListener('click', () => {
+  const errorBox = document.getElementById('loginError');
+  let isSubmitting = false;
+  toggle?.addEventListener('click', () => {
     const showing = password.type === 'text';
     password.type = showing ? 'password' : 'text';
     toggle.textContent = showing ? 'Show' : 'Hide';
     toggle.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
   });
-  fetch('/api/admin/auth/me', { credentials: 'same-origin', cache: 'no-store' })
-    .then((response) => { if (response.ok) location.replace('dashboard.html'); })
-    .catch(() => {});
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    errorBox.hidden = true;
+    if (isSubmitting) return;
     if (!form.reportValidity()) return;
-    const submit = form.querySelector('[type="submit"]');
-    submit.disabled = true;
-    submit.classList.add('is-loading');
-    submit.setAttribute('aria-busy', 'true');
+    const button = form.querySelector('[type="submit"]');
+    isSubmitting = true;
+    if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
+    errorBox.hidden = true;
     try {
-      const response = await fetch('/api/admin/auth/login', {
-        method: 'POST', credentials: 'same-origin', cache: 'no-store',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: String(form.elements.email.value || '').trim(), password: String(form.elements.password.value || '') })
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok || !payload.ok) throw new Error(payload.error || `Sign in failed (${response.status}).`);
+      window.JNSAdminApi.clearSession();
+      const email = form.querySelector('#adminEmail').value.trim();
+      const result = await window.JNSAdminApi.json('/admin-api/login', { method: 'POST', body: JSON.stringify({ email, password: password.value }) });
+      window.JNSAdminApi.saveSession(result.token, result.email || email);
       location.replace('dashboard.html');
     } catch (error) {
-      errorBox.textContent = error.message || 'The sign-in service is unavailable. Please try again shortly.';
+      const statusMessage = error.message || (error.status === 429 ? 'Too many login attempts. Please wait and try again.' : error.status === 401 ? 'Email or password is incorrect.' : 'Sign in could not be completed.');
+      errorBox.textContent = statusMessage || 'Sign in could not be completed.';
       errorBox.hidden = false;
-      submit.disabled = false;
-      submit.classList.remove('is-loading');
-      submit.removeAttribute('aria-busy');
+      isSubmitting = false;
+      if (button) { button.disabled = false; button.removeAttribute('aria-busy'); }
     }
   });
 })();

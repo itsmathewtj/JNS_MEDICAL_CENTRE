@@ -782,3 +782,130 @@ html,body.dashboard-page{overflow-x:clip}
 .admin-layout .search-results .modal-action-option b{color:#243d50;font-size:12px}
 .admin-layout .search-results .modal-action-option span{color:#627987;font-size:11px;line-height:1.45}
 .admin-layout .search-result-empty,.admin-layout .search-result-count{margin:0;color:#748793;font-size:11px}
+
+/* Patient intake fields use the full modal width without leaving uneven grid gaps. */
+#actionDialog.patient-intake-dialog .patient-intake-form{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-flow:row dense;align-items:start;gap:8px 12px}
+#actionDialog.patient-intake-dialog .patient-intake-form>.modal-field:not(.intake-half):not(.intake-wide):not(.intake-address):not(.intake-history):not(.intake-full),
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-gender{grid-column:span 2}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-half,
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-wide,
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-address,
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-history,
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-vitals{grid-column:span 3}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-full,
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-section-title,
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-confirm{grid-column:1/-1}
+#actionDialog.patient-intake-dialog .patient-intake-form>.modal-field{width:100%;min-width:0}
+#actionDialog.patient-intake-dialog .patient-intake-form>.modal-field input,
+#actionDialog.patient-intake-dialog .patient-intake-form>.modal-field select,
+#actionDialog.patient-intake-dialog .patient-intake-form>.modal-field textarea{box-sizing:border-box;width:100%;min-width:0}
+#view-dashboard .recent-row-actions{white-space:nowrap}
+#view-dashboard .recent-row-actions .row-action{min-width:0;min-height:32px;margin-right:4px;padding:6px 9px}
+#view-dashboard .recent-row-actions .row-action:last-child{margin-right:0}
+#actionDialog .status-picker{display:grid;gap:9px;min-width:min(320px,72vw)}
+#actionDialog .status-picker-option{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:45px;padding:9px 12px;border:1px solid #e2eaf0;border-radius:9px;background:#fff;text-align:left}
+#actionDialog .status-picker-option:hover,#actionDialog .status-picker-option.is-selected{border-color:#a9d5df;background:#f5fbfc}
+#actionDialog .status-picker-option .status-badge{font-size:12px}
+#actionDialog .status-picker-mark{color:#778c98;font-size:11px}
+#actionDialog .status-picker-option.is-selected .status-picker-mark{color:#168b91;font-weight:700}
+.form-type-button{font-family:inherit;cursor:pointer}
+.form-type-button:hover{border-color:#a9c7e6;background:#e3efff;color:#245d92}
+.status-badge{display:inline-flex;min-height:23px;align-items:center;justify-content:center;padding:3px 9px;border:1px solid transparent;border-radius:999px;box-shadow:none;appearance:none;font-size:10px;font-weight:700;line-height:1.2;white-space:nowrap}
+.status-badge.status-pending{border-color:#f5e7b4;background:#fff6d9;color:#a86c08}
+.status-badge.status-reviewed,.status-badge.status-read{border-color:#cde8f7;background:#e7f5fd;color:#2677a8}
+.status-badge.status-completed,.status-badge.status-approved,.status-badge.status-resolved{border-color:#ccebd9;background:#e7f7ee;color:#278454}
+.status-badge.status-received{border-color:#dce8ef;background:#f0f5f8;color:#526d80}
+@media(max-width:900px){#actionDialog.patient-intake-dialog .patient-intake-form{grid-template-columns:repeat(4,minmax(0,1fr))}#actionDialog.patient-intake-dialog .patient-intake-form>.modal-field:not(.intake-half):not(.intake-wide):not(.intake-address):not(.intake-history):not(.intake-full),#actionDialog.patient-intake-dialog .patient-intake-form>.intake-gender{grid-column:span 1}#actionDialog.patient-intake-dialog .patient-intake-form>.intake-half,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-wide,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-address,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-history,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-vitals{grid-column:span 2}}
+@media(max-width:760px){#actionDialog.patient-intake-dialog .patient-intake-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){#actionDialog.patient-intake-dialog .patient-intake-form{grid-template-columns:minmax(0,1fr)}#actionDialog.patient-intake-dialog .patient-intake-form>.modal-field:not(.intake-half):not(.intake-wide):not(.intake-address):not(.intake-history):not(.intake-full),#actionDialog.patient-intake-dialog .patient-intake-form>.intake-half,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-wide,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-address,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-history,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-vitals,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-gender{grid-column:1}}
+
+/* Purpose-sized modal layouts: compact values, paired contact fields, and roomy narrative fields. */
+#actionDialog.patient-intake-dialog{width:min(1180px,calc(100vw - 40px));max-height:calc(100dvh - 36px)}
+#actionDialog.patient-intake-dialog .patient-intake-form{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:row dense;align-items:start;gap:9px 14px}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-half,
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-wide,
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-history,
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-vitals{grid-column:span 2}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row1-name,
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row3-phone,
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row3-email,
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row4-name,
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row4-phone{grid-column:span 2}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row1-id,
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row1-dob,
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row2-age,
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row5-blood{grid-column:span 1}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row2-gender{grid-column:span 3}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-address{grid-column:span 3}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-small{grid-column:span 1}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-full,
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-section-title,
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-confirm{grid-column:1/-1}
+#actionDialog.patient-intake-dialog .patient-intake-form>.modal-field{min-width:0;gap:4px;font-size:11px;line-height:1.3}
+#actionDialog.patient-intake-dialog .patient-intake-form>.modal-field i{display:none}
+#actionDialog.patient-intake-dialog .patient-intake-form .intake-section-title{margin:3px 0 0;font-size:10px;letter-spacing:.08em}
+#actionDialog.patient-intake-dialog .patient-intake-form>.modal-field input,
+#actionDialog.patient-intake-dialog .patient-intake-form>.modal-field select,
+#actionDialog.patient-intake-dialog .patient-intake-form>.modal-field textarea{box-sizing:border-box;width:100%;min-width:0;min-height:35px;padding:7px 9px;font-size:11px}
+#actionDialog.patient-intake-dialog .patient-intake-form .intake-gender{grid-column:span 1;min-width:0;min-height:35px;gap:8px}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row2-gender{justify-self:start;grid-column:2/span 3;max-width:100%;margin-left:0;text-align:left}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-address{justify-self:start;margin-left:0;text-align:left}
+#actionDialog.patient-intake-dialog .patient-intake-form .intake-gender legend,
+#actionDialog.patient-intake-dialog .patient-intake-form .intake-gender label{font-size:10px}
+#actionDialog.patient-intake-dialog .patient-intake-form .intake-vitals>div label{gap:4px;font-size:9px}
+#actionDialog.patient-intake-dialog .patient-intake-form .intake-confirm{font-size:10px}
+#actionDialog.record-edit-dialog{width:min(1040px,calc(100vw - 40px))}
+#actionDialog.record-edit-dialog .record-edit-form{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:row dense;gap:9px 12px}
+#actionDialog.record-edit-dialog .record-edit-form>.record-edit-small{grid-column:span 1}
+#actionDialog.record-edit-dialog .record-edit-form>.record-edit-medium{grid-column:span 2}
+#actionDialog.record-edit-dialog .record-edit-form>.record-edit-wide{grid-column:span 2}
+#actionDialog.record-edit-dialog .record-edit-form>.modal-field{min-width:0;gap:4px;font-size:11px}
+#actionDialog.record-edit-dialog .record-edit-form>.modal-field input,
+#actionDialog.record-edit-dialog .record-edit-form>.modal-field select,
+#actionDialog.record-edit-dialog .record-edit-form>.modal-field textarea{box-sizing:border-box;width:100%;min-width:0;min-height:35px;padding:7px 9px;font-size:11px}
+#actionDialog.record-edit-dialog .record-edit-form>.record-edit-wide textarea{min-height:52px}
+@media(max-width:900px){#actionDialog.record-edit-dialog .record-edit-form{grid-template-columns:repeat(2,minmax(0,1fr))}#actionDialog.record-edit-dialog .record-edit-form>.record-edit-medium,#actionDialog.record-edit-dialog .record-edit-form>.record-edit-wide{grid-column:span 1}}
+@media(max-width:760px){#actionDialog.patient-intake-dialog .patient-intake-form{grid-template-columns:repeat(2,minmax(0,1fr))}#actionDialog.patient-intake-dialog .patient-intake-form>.intake-half,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-wide,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-history,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row1-name,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row3-phone,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row3-email,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row4-name,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row4-phone,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row2-gender{grid-column:span 1}#actionDialog.patient-intake-dialog .patient-intake-form>.intake-address,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-vitals{grid-column:1/-1}}
+@media(max-width:600px){#actionDialog.patient-intake-dialog,#actionDialog.record-edit-dialog{width:calc(100vw - 20px)}#actionDialog.patient-intake-dialog .patient-intake-form,#actionDialog.record-edit-dialog .record-edit-form{grid-template-columns:minmax(0,1fr);gap:9px}#actionDialog.patient-intake-dialog .patient-intake-form>.intake-half,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-wide,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-small,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-history,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-address,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-full,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-vitals,#actionDialog.record-edit-dialog .record-edit-form>.record-edit-small,#actionDialog.record-edit-dialog .record-edit-form>.record-edit-medium,#actionDialog.record-edit-dialog .record-edit-form>.record-edit-wide{grid-column:1}}
+
+/* Submission details use compact cards for short values and full rows for long text. */
+#actionDialog.record-view-dialog .record-detail-section{grid-column:1/-1;min-width:0}
+#actionDialog.record-view-dialog .record-detail-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:row dense;align-items:start;gap:8px}
+#actionDialog.record-view-dialog .record-detail-compact,
+#actionDialog.record-view-dialog .record-detail-medium{grid-column:span 1;min-width:0}
+#actionDialog.record-view-dialog .record-detail-full{grid-column:1/-1;min-width:0}
+#actionDialog.record-view-dialog .record-detail{overflow-wrap:anywhere}
+#actionDialog.record-view-dialog .record-detail p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:900px){#actionDialog.record-view-dialog .record-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#actionDialog.record-view-dialog .record-detail-grid{grid-template-columns:minmax(0,1fr)}#actionDialog.record-view-dialog .record-detail-compact,#actionDialog.record-view-dialog .record-detail-medium,#actionDialog.record-view-dialog .record-detail-full{grid-column:1}}
+
+/* Explicit patient intake rows keep the requested desktop pairs aligned. */
+#actionDialog.patient-intake-dialog .patient-intake-form{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:row;grid-auto-rows:minmax(0,auto)}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-section-1{grid-row:1;grid-column:1/-1}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row1-name{grid-row:2;grid-column:1/span 2}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row1-id{grid-row:2;grid-column:3}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row1-dob{grid-row:2;grid-column:4}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row2-age{grid-row:3;grid-column:1}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row2-gender{grid-row:3;grid-column:2/span 3}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row3-phone{grid-row:4;grid-column:1/span 2}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row3-email{grid-row:4;grid-column:3/span 2}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row4-name{grid-row:5;grid-column:1/span 2}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row4-phone{grid-row:5;grid-column:3/span 2}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row5-blood{grid-row:6;grid-column:1}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-address{grid-row:6;grid-column:2/span 3}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-section-2{grid-row:7;grid-column:1/-1}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row8-type{grid-row:8;grid-column:1/span 2}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row8-department{grid-row:8;grid-column:3/span 2}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row9-doctor{grid-row:9;grid-column:1/span 2}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row9-date{grid-row:9;grid-column:3/span 2}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-section-3{grid-row:10;grid-column:1/-1}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row11-complaint{grid-row:11;grid-column:1/span 2}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row11-vitals{grid-row:11;grid-column:3/span 2}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row12-allergies{grid-row:12;grid-column:1/span 2}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row12-history{grid-row:12;grid-column:3/span 2}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-section-4{grid-row:13;grid-column:1/-1}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row14-relationship{grid-row:14;grid-column:1/span 2}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row14-payment{grid-row:14;grid-column:3/span 2}
+#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row15-confirm{grid-row:15;grid-column:1/-1}
+@media(max-width:760px){#actionDialog.patient-intake-dialog .patient-intake-form{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto}#actionDialog.patient-intake-dialog .patient-intake-form>[class*="intake-row"]{grid-row:auto;grid-column:span 1}#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row1-name,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row3-phone,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row3-email,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row4-name,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row4-phone,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row8-type,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row8-department,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row9-doctor,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row9-date,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row11-complaint,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row11-vitals,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row12-allergies,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row12-history,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row14-relationship,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row14-payment{grid-column:span 1}#actionDialog.patient-intake-dialog .patient-intake-form>.intake-section-1,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-section-2,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-section-3,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-section-4,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-address,#actionDialog.patient-intake-dialog .patient-intake-form>.intake-row15-confirm{grid-row:auto;grid-column:1/-1}}
+@media(max-width:600px){#actionDialog.patient-intake-dialog .patient-intake-form{grid-template-columns:minmax(0,1fr)}#actionDialog.patient-intake-dialog .patient-intake-form>[class*="intake-row"]{grid-column:1}}

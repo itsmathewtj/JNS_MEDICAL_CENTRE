@@ -1,31 +1,20 @@
-﻿(() => {
+(() => {
   'use strict';
 
-  const clearAdminSession = () => {};
-  fetch('/api/admin/auth/me', { credentials: 'same-origin', cache: 'no-store' }).then((response) => {
-    if (!response.ok) window.location.replace('login.html');
-    else return response.json().then((session) => {
-      const email = session.email || 'Admin';
-      const label = document.getElementById('adminEmailLabel');
-      const menuName = document.querySelector('.profile-menu-heading b');
-      if (label) label.textContent = email;
-      if (menuName) menuName.textContent = email;
-    });
-  }).catch(() => window.location.replace('login.html'));
-  window.JNSAdminApi.json('auth/me').then((session) => {
-    const label = document.getElementById('adminEmailLabel');
-    const menuName = document.querySelector('.profile-menu-heading b');
-    if (label) label.textContent = session.email || 'Admin';
-    if (menuName) menuName.textContent = session.email || 'Admin';
-  }).catch(() => window.location.replace('login.html'));
-  fetch('/api/admin/auth/me', { credentials: 'same-origin', cache: 'no-store' }).then((response) => {
-    if (!response.ok) window.location.replace('login.html');
-  }).catch(() => window.location.replace('login.html'));
+  if (!window.JNSAdminApi.hasValidSession()) {
+    window.location.replace('login.html');
+    return;
+  }
+  const authenticatedEmail = window.JNSAdminApi.getUserEmail();
+  const authenticatedEmailLabel = document.getElementById('adminEmailLabel');
+  const authenticatedMenuName = document.querySelector('.profile-menu-heading b');
+  if (authenticatedEmailLabel) authenticatedEmailLabel.textContent = authenticatedEmail;
+  if (authenticatedMenuName) authenticatedMenuName.textContent = authenticatedEmail;
   const adminApi = async (path, options = {}) => {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 8000);
     try {
-      const route = path.replace(/^\/admin-api\//, '').replace(/^dashboard\?/, 'dashboard/stats?').replace(/^stats$/, 'dashboard/stats').replace(/^enquiries(?=\/|\?|$)/, 'submissions').replace(/^logout$/, 'auth/logout');
+      const route = path.replace(/^\/admin-api\//, '').replace(/^enquiries(?=\/|\?|$)/, 'submissions').replace(/^auth\/logout$/, 'logout');
       const response = await window.JNSAdminApi.request(route, {
         ...options,
         signal: controller.signal,
@@ -40,6 +29,12 @@
   };
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+  const dashboardClock = $('#dashboardClock');
+  const updateDashboardClock = () => {
+    if (dashboardClock) dashboardClock.textContent = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date());
+  };
+  updateDashboardClock();
+  window.setInterval(updateDashboardClock, 60000);
   const store = {
     submissions: 'jns-admin-preview-submissions',
     alerts: 'jns-admin-preview-alerts',
@@ -65,10 +60,13 @@
   const dialogOk = $('#actionDialogOk');
   const state = { view: 'dashboard', page: {}, query: '' };
   let dashboardPayload = null;
+  let dashboardStatus = 'idle';
   let liveStats = null;
   let dashboardRecentRecords = new Map();
   let dashboardRequestId = 0;
-  const enquiryData = { contact: null, appointments: null, homecare: null };
+  const enquiryData = { contact: [], appointments: [], homecare: [] };
+  const enquiryLoadState = { contact: 'idle', appointments: 'idle', homecare: 'idle' };
+  const enquiryLoadError = { contact: '', appointments: '', homecare: '' };
   const enquiryRequestIds = { contact: 0, appointments: 0, homecare: 0 };
   const enquirySearchTimers = {};
   let adminReviewData = null;
@@ -212,7 +210,7 @@
   const normalizeApiEnquiry = (item) => {
     const type = String(item.type || 'contact');
     const status = String(item.status || 'new').toLowerCase();
-    const fallbackCategory = item.enquiry_type || (type === 'home_care' ? 'Home care' : type === 'other' ? 'Other enquiry' : 'Contact popup');
+    const fallbackCategory = item.category || item.enquiryType || item.enquiry_type || (type === 'home_care' ? 'Home care' : type === 'other' ? 'Other enquiry' : type === 'appointment' ? 'Appointment' : 'Contact');
     return {
       ...item,
       id: String(item.id),
@@ -221,19 +219,51 @@
       formLabel: item.category || fallbackCategory,
       contact: item.phone || '',
       message: item.message || '',
-      enquiryType: item.enquiry_type || '',
+      enquiryType: item.enquiryType || item.enquiry_type || '',
       createdAt: item.created_at,
-      status: status === 'new' ? 'New' : status === 'read' ? 'Read' : status === 'resolved' ? 'Resolved' : status
+      status: status === 'new' ? 'Pending' : status === 'read' ? 'Reviewed' : status === 'resolved' ? 'Completed' : String(item.status || 'Pending')
     };
+  };
+  const updateEnquiryFilterOptions = (view, records) => {
+    const options = [
+      [`${view}Category`, 'All categories', (record) => record.category],
+      [`${view}Department`, 'All departments', (record) => record.department]
+    ];
+    options.forEach(([id, label, getValue]) => {
+      const select = $(`#${id}`);
+      if (!select) return;
+      const selected = select.value;
+      const values = [...new Set(records.map(getValue).map((value) => String(value || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      select.replaceChildren(new Option(label, ''), ...values.map((value) => new Option(value, value)));
+      select.value = values.includes(selected) ? selected : '';
+    });
   };
   const renderApiEnquiryRows = (view, items) => {
     const body = $(`#${view}Table`);
     if (!body) return;
+    if (enquiryLoadState[view] === 'loading' || enquiryLoadState[view] === 'idle') {
+      addEmptyRow(body, 'Loading enquiries…', 6);
+      renderFooter(view, 0, view);
+      const result = $(`#${view}Result`); if (result) result.textContent = 'Loading…';
+      return;
+    }
+    if (enquiryLoadState[view] === 'error') {
+      addEmptyRow(body, enquiryLoadError[view] || 'Enquiries could not be loaded.', 6);
+      renderFooter(view, 0, view);
+      const result = $(`#${view}Result`); if (result) result.textContent = 'Unavailable';
+      return;
+    }
+    const category = $(`#${view}Category`)?.value || '';
+    const status = ($(`#${view}Status`)?.value || '').toLowerCase();
+    const department = $(`#${view}Department`)?.value || '';
+    const filteredItems = items.filter((item) => (!category || item.category === category)
+      && (!status || String(item.status || '').toLowerCase() === status)
+      && (!department || item.department === department));
     const page = state.page[view] || 0;
-    const records = items.slice(page * pageSize, (page + 1) * pageSize);
+    const records = filteredItems.slice(page * pageSize, (page + 1) * pageSize);
     if (!records.length) {
-      addEmptyRow(body, 'No enquiries match these filters.', 6);
-      renderFooter(view, items.length, view);
+      addEmptyRow(body, filteredItems.length ? 'No enquiries match this page.' : 'No enquiries match these filters.', 6);
+      renderFooter(view, filteredItems.length, view);
       return;
     }
     const fragment = document.createDocumentFragment();
@@ -244,18 +274,26 @@
       setCell(row, [record.department, record.enquiryType, record.subject, record.message].filter(Boolean).join(' · ') || '—', 'enquiry-summary');
       renderStatus(row, record);
       setCell(row, dateLabel(record.createdAt));
-      row.append(document.createElement('td'));
+      const actions = document.createElement('td');
+      actions.append(rowAction('View', 'view-api-enquiry', record.id));
+      actions.append(rowAction('Reviewed', 'read-api-enquiry', record.id));
+      actions.append(rowAction('Complete', 'resolve-api-enquiry', record.id));
+      row.append(actions);
       fragment.append(row);
     });
     body.replaceChildren(fragment);
-    renderFooter(view, items.length, view);
+    renderFooter(view, filteredItems.length, view);
   };
   const syncEnquiryList = async (view) => {
     if (!['contact', 'appointments', 'homecare'].includes(view)) return;
-    if (view === 'homecare') { enquiryData.homecare = []; renderTableView('homecare', 'homecare'); return; }
     const requestId = ++enquiryRequestIds[view];
+    enquiryLoadState[view] = 'loading';
+    enquiryLoadError[view] = '';
+    renderTableView(view, view);
     const params = new URLSearchParams();
-    params.set('type', view === 'appointments' ? 'appointment' : 'contact');
+    if (view === 'homecare') params.set('category', 'homecare');
+    else params.set('type', view === 'appointments' ? 'appointment' : 'contact');
+    params.set('limit', '100');
     const from = $(`#${view}From`)?.value;
     const to = $(`#${view}To`)?.value;
     const search = $(`#${view}Search`)?.value.trim();
@@ -264,22 +302,56 @@
     if (search) params.set('search', search);
     try {
       const query = params.toString();
-      const result = await adminApi(`/admin-api/submissions${query ? `?${query}` : ''}`);
+      let result = await adminApi(`/admin-api/submissions${query ? `?${query}` : ''}`);
       if (requestId !== enquiryRequestIds[view]) return;
-      const records = Array.isArray(result?.items) ? result.items : [];
-      enquiryData[view] = records.map((item) => ({ ...item, id: String(item.id), type: item.form_type, name: item.full_name, contact: item.phone || '', message: item.payload?.message || '', department: item.payload?.department || '', enquiryType: item.payload?.enquiryType || '', subject: item.payload?.subject || '', createdAt: item.created_at, status: item.status }));
+      const records = Array.isArray(result?.items) ? [...result.items] : [];
+      while (records.length < Number(result?.total || 0)) {
+        params.set('offset', String(records.length));
+        result = await adminApi(`/admin-api/submissions?${params}`);
+        if (requestId !== enquiryRequestIds[view]) return;
+        const batch = Array.isArray(result?.items) ? result.items : [];
+        if (!batch.length) break;
+        records.push(...batch);
+      }
+      enquiryData[view] = records.map((item) => {
+        const rawStatus = String(item.status || 'Pending');
+        const statusKey = rawStatus.toLowerCase();
+        return {
+          ...item,
+          id: String(item.id),
+          type: item.form_type,
+          name: item.full_name,
+          contact: item.phone || '',
+          message: item.payload?.message || '',
+          department: item.payload?.department || item.payload?.service || item.payload?.selectedService || '',
+          service: item.payload?.service || item.payload?.selectedService || '',
+          enquiryType: item.payload?.enquiryType || item.payload?.enquiry_type || '',
+          category: item.category || item.payload?.category || item.payload?.enquiryType || item.payload?.enquiry_type || '',
+          subject: item.payload?.subject || '',
+          createdAt: item.created_at,
+          status: statusKey === 'new' ? 'Pending' : statusKey === 'read' ? 'Reviewed' : statusKey === 'resolved' ? 'Completed' : rawStatus
+        };
+      });
+      enquiryLoadState[view] = 'ready';
+      updateEnquiryFilterOptions(view, enquiryData[view]);
       state.page[view] = 0;
       renderTableView(view, view);
       const banner = $('#systemBanner');
       if (banner && /enquir(y|ies)|department|category/i.test(banner.textContent)) banner.hidden = true;
     } catch (error) {
       if (requestId !== enquiryRequestIds[view]) return;
+      enquiryLoadState[view] = 'error';
+      if (error.status === 401) enquiryLoadError[view] = 'Your admin session has expired. Sign in again.';
+      else if (error.status === 403) enquiryLoadError[view] = 'Access denied. Your account cannot view these enquiries.';
+      else if (Number(error.status) >= 500) enquiryLoadError[view] = 'The enquiry service is unavailable. Please try again.';
+      else enquiryLoadError[view] = error.message || 'Enquiries could not be loaded. Check your connection and try again.';
       const banner = $('#systemBanner');
       if (banner) {
-        banner.textContent = error.name === 'AbortError' ? 'Enquiry request timed out. Showing the last available records.' : 'Enquiries are temporarily unavailable. Showing saved browser records.';
+        banner.textContent = enquiryLoadError[view];
         banner.hidden = false;
       }
-      if (enquiryData[view] === null) renderTableView(view, view);
+      enquiryData[view] = [];
+      renderTableView(view, view);
     }
   };
   const makeFilter = (id, label, options) => {
@@ -308,7 +380,7 @@
       toolbar.replaceChildren(
         search,
         makeFilter(`${view}Category`, 'Filter by category', [['', 'All categories']]),
-        makeFilter(`${view}Status`, 'Filter by status', [['', 'All statuses'], ['new', 'New'], ['read', 'Read'], ['resolved', 'Resolved']]),
+        makeFilter(`${view}Status`, 'Filter by status', [['', 'All statuses'], ['pending', 'Pending'], ['reviewed', 'Reviewed'], ['completed', 'Completed']]),
         makeFilter(`${view}Department`, 'Filter by department', [['', 'All departments']])
       );
       const from = document.createElement('input');
@@ -654,18 +726,8 @@
     return items;
   };
   const renderTableView = (view, prefix) => {
-    if (enquiryData[view] !== null && enquiryData[view] !== undefined) {
-      renderApiEnquiryRows(view, enquiryData[view]);
-      return;
-    }
-    const query = $(`#${prefix}Search`)?.value || '';
-    let items = filtered(getViewItems(view), query, ['name', 'type', 'contact', 'email', 'message', 'status']);
-    const pageKey = view;
-    state.page[pageKey] = Math.min(state.page[pageKey] || 0, Math.max(0, Math.ceil(items.length / pageSize) - 1));
-    const currentPage = state.page[pageKey] || 0;
-    const emptyMessage = view === 'contact' ? 'No Contact page submissions have been saved in this browser yet.' : view === 'appointments' ? 'No appointment requests have been saved in this browser yet.' : undefined;
-    renderSubmissionRows(`#${prefix}Table`, items, currentPage * pageSize, emptyMessage, view === 'contact' || view === 'homecare' || view === 'appointments' ? 'enquiry' : 'recent');
-    renderFooter(prefix === 'homecare' ? 'homecare' : prefix, items.length, pageKey);
+    if (!['contact', 'appointments', 'homecare'].includes(view)) return;
+    renderApiEnquiryRows(view, enquiryData[view]);
   };
   const refreshEnquiryView = async (view, refreshMeta = false) => {
     if (refreshMeta) enquiryMetaLoadedAt = 0;
@@ -716,7 +778,7 @@
     const fields = [
       ['Name', record.name], ['Phone', record.phone], ['Email', record.email],
       ['Type', record.type], ['Category', record.category], ['Department', record.department],
-      ['Enquiry type', record.enquiry_type], ['Subject', record.subject], ['Message', record.message],
+      ['Enquiry type', record.enquiryType || record.enquiry_type], ['Subject', record.subject], ['Message', record.message],
       ['Status', record.status], ['Submitted', dateLabel(record.created_at)]
     ];
     fields.forEach(([labelText, value]) => {
@@ -726,8 +788,8 @@
       const text = document.createElement('p'); text.textContent = String(value);
       field.append(label, text); details.append(field);
     });
-    const statusField = makeField('Update status', 'status', { select: [['new', 'New'], ['read', 'Read'], ['resolved', 'Resolved']] });
-    statusField.querySelector('select').value = String(record.status || 'new').toLowerCase();
+    const statusField = makeField('Update status', 'status', { select: [['Pending', 'Pending'], ['Reviewed', 'Reviewed'], ['Completed', 'Completed']] });
+    statusField.querySelector('select').value = record.status || 'Pending';
     details.append(statusField);
     showDialog({
       title: 'Enquiry details', body: details, ok: 'Save status', cancel: true,
@@ -819,17 +881,24 @@
     renderFooter('patients', patients.length, 'patients');
   };
   const syncPatients = async () => {
-    adminPatientData = [];
-    renderPatients();
-    return;
     const requestId = ++adminPatientRequestId;
     const params = new URLSearchParams();
     const query = $('#patientsSearch')?.value.trim();
-    if (query) params.set('q', query);
+    params.set('type', 'record'); params.set('limit', '100');
+    if (query) params.set('search', query);
     try {
-      const patients = await adminApi(`/admin-api/patients${params.size ? `?${params}` : ''}`);
+      let result = await adminApi(`/admin-api/submissions?${params}`);
       if (requestId !== adminPatientRequestId) return;
-      adminPatientData = Array.isArray(patients) ? patients : [];
+      const recordRows = Array.isArray(result?.items) ? [...result.items] : [];
+      while (recordRows.length < Number(result?.total || 0)) {
+        params.set('offset', String(recordRows.length));
+        result = await adminApi(`/admin-api/submissions?${params}`);
+        if (requestId !== adminPatientRequestId) return;
+        const batch = Array.isArray(result?.items) ? result.items : [];
+        if (!batch.length) break;
+        recordRows.push(...batch);
+      }
+      adminPatientData = recordRows.map((row) => ({ ...row.payload, id: String(row.id), name: row.full_name, phone: row.phone || '', email: row.email || '', address: row.payload?.address || '', created_at: row.created_at, status: row.status, form_type: row.form_type }));
       state.page.patients = 0;
       renderPatients();
       const banner = $('#systemBanner');
@@ -838,10 +907,10 @@
       if (requestId !== adminPatientRequestId) return;
       const banner = $('#systemBanner');
       if (banner) {
-        banner.textContent = error.name === 'AbortError' ? 'Patient request timed out. Showing saved browser records.' : 'Patients are temporarily unavailable. Showing saved browser records.';
+        banner.textContent = error.name === 'AbortError' ? 'Records request timed out.' : 'Records are temporarily unavailable. Check the local server and database configuration.';
         banner.hidden = false;
       }
-      if (adminPatientData === null) renderPatients();
+      if (adminPatientData === null) { adminPatientData = []; renderPatients(); }
     }
   };
   const renderPatients = () => {
@@ -887,7 +956,8 @@
       phone: String(data.get('phone') || '').trim(),
       email: String(data.get('email') || '').trim(),
       address: String(data.get('address') || '').trim(),
-      notes: String(data.get('notes') || '').trim()
+      notes: String(data.get('notes') || '').trim(),
+      status: String(data.get('status') || 'Pending')
     };
   };
   const openPatientForm = (mode, patient = {}) => {
@@ -897,8 +967,9 @@
     const email = makeField('Email address', 'email', { type: 'email', required: false, placeholder: 'name@example.com' });
     const address = makeField('Address', 'address', { required: false, placeholder: 'Street, town, district' });
     const notes = makeField('Notes', 'notes', { required: false, multiline: true, rows: 3, placeholder: 'Optional patient notes' });
-    form.append(name, phone, email, address, notes);
-    const values = { name: patient.name || '', phone: patient.phone || '', email: patient.email || '', address: patient.address || '', notes: patient.notes || '' };
+    const status = makeField('Status', 'status', { select: [['Pending', 'Pending'], ['Reviewed', 'Reviewed'], ['Completed', 'Completed']] });
+    form.append(name, phone, email, address, notes, status);
+    const values = { name: patient.name || '', phone: patient.phone || '', email: patient.email || '', address: patient.address || '', notes: patient.notes || patient.note || '', status: patient.status || 'Pending' };
     Object.entries(values).forEach(([key, value]) => { const control = form.elements.namedItem(key); if (control) control.value = value; });
     showDialog({
       title: mode === 'edit' ? 'Edit patient record' : 'Add patient record',
@@ -909,10 +980,10 @@
         const body = patientRequestBody(form);
         dialogOk.disabled = true;
         try {
-          await adminApi(mode === 'edit' ? `/admin-api/patients/${encodeURIComponent(patient.id)}` : '/admin-api/patients', {
-            method: mode === 'edit' ? 'PUT' : 'POST', body: JSON.stringify(body)
-          });
-          closeDialog(); showToast(mode === 'edit' ? 'Patient updated.' : 'Patient added.');
+          const payload = { ...patient, name: body.name, address: body.address, note: body.notes, source: 'admin-record-modal', formLabel: 'Patient intake' };
+          if (mode === 'edit') await adminApi(`/admin-api/submissions/${encodeURIComponent(patient.id)}`, { method: 'PATCH', body: JSON.stringify({ full_name: body.name, phone: body.phone, email: body.email, staff_note: body.notes, status: body.status, payload }) });
+          else await adminApi('/admin-api/records', { method: 'POST', body: JSON.stringify({ full_name: body.name, phone: body.phone, email: body.email, payload }) });
+          closeDialog(); showToast(mode === 'edit' ? 'Record updated.' : 'Record saved.');
           void syncPatients(); void syncAdminStats();
         } catch (error) {
           dialogMessage.textContent = error.name === 'AbortError' ? 'The patient request timed out. Please try again.' : error.message || 'The patient record could not be saved.';
@@ -922,6 +993,17 @@
     });
   };
   const viewApiPatient = async (id) => {
+    const record = adminPatientData?.find((item) => String(item.id) === String(id));
+    if (record) {
+      const details = document.createElement('div'); details.className = 'record-details';
+      Object.entries(record).filter(([key, value]) => !['id', 'form_type', 'payload'].includes(key) && value !== undefined && value !== null && value !== '').forEach(([key, value]) => {
+        const field = document.createElement('div'); field.className = 'record-detail';
+        const label = document.createElement('b'); label.textContent = key.replace(/([A-Z])/g, ' $1').replace(/^./, (letter) => letter.toUpperCase());
+        const text = document.createElement('p'); text.textContent = String(value); field.append(label, text); details.append(field);
+      });
+      showDialog({ title: 'Record details', body: details });
+      return;
+    }
     try {
       const result = await adminApi(`/admin-api/patients/${encodeURIComponent(id)}`);
       const patient = result?.patient || result;
@@ -952,8 +1034,8 @@
     onSave: async () => {
       dialogOk.disabled = true;
       try {
-        await adminApi(`/admin-api/patients/${encodeURIComponent(patient.id)}`, { method: 'DELETE' });
-        closeDialog(); showToast('Patient record deleted.'); void syncPatients(); void syncAdminStats();
+        await adminApi(`/admin-api/submissions/${encodeURIComponent(patient.id)}`, { method: 'DELETE' });
+        closeDialog(); showToast('Record deleted.'); void syncPatients(); void syncAdminStats();
       } catch (error) {
         dialogMessage.textContent = error.name === 'AbortError' ? 'The delete request timed out. Please try again.' : error.message || 'The patient could not be deleted.';
         dialogMessage.hidden = false;
@@ -961,15 +1043,17 @@
     }
   });
   const renderDashboardRows = (query = '') => {
-    if (dashboardPayload && Array.isArray(dashboardPayload.recent)) {
+    if (dashboardStatus !== 'idle') {
       const body = $('#recentTable');
       if (!body) return;
-      const records = dashboardPayload.recent.slice(0, 10).map((item) => ({
+      const recentRows = Array.isArray(dashboardPayload?.recent) ? dashboardPayload.recent : [];
+      const records = recentRows.slice(0, 10).map((item) => ({
         ...item,
         id: String(item.id),
-        contact: item.phone || '',
-        formLabel: item.category || item.type || 'Website enquiry',
-        createdAt: item.created_at,
+        name: item.name || item.full_name || '',
+        contact: [item.phone, item.email].filter(Boolean).join(' · '),
+        formLabel: [item.type, item.category].filter(Boolean).join(' · ') || 'Website enquiry',
+        createdAt: item.created_at || item.createdAt,
         status: String(item.status || 'new').toLowerCase() === 'new' ? 'Pending' : String(item.status || 'Pending').replace(/^./, (letter) => letter.toUpperCase())
       }));
       dashboardRecentRecords = new Map(records.map((item) => [String(item.id), item]));
@@ -978,7 +1062,7 @@
         const matching = records.filter((item) => `${item.name || ''} ${item.phone || ''} ${item.email || ''} ${item.category || ''} ${item.type || ''} ${item.status || ''}`.toLowerCase().includes(term));
         records.splice(0, records.length, ...matching);
       }
-      if (!records.length) return addEmptyRow(body, query ? 'No recent activity matches your search.' : 'No recent submissions yet.', 6);
+      if (!records.length) return addEmptyRow(body, dashboardStatus === 'loading' ? 'Loading dashboard activity…' : query ? 'No recent activity matches your search.' : 'No recent submissions.', 6);
       const fragment = document.createDocumentFragment();
       records.forEach((record) => {
         const row = document.createElement('tr');
@@ -1029,10 +1113,11 @@
   const renderBreakdown = (items) => {
     const node = $('#submissionBreakdown');
     if (!node) return;
-    if (dashboardPayload && Array.isArray(dashboardPayload.breakdown)) {
+    if (dashboardStatus !== 'idle') {
       const colors = ['#25a9bc', '#397ee3', '#965ad8', '#ef9a3d', '#32aa75', '#e46683'];
-      const entries = dashboardPayload.breakdown.filter((item) => item && Number(item.total) > 0);
-      const total = Math.max(0, Number(dashboardPayload.breakdownTotal) || 0);
+      const breakdown = Array.isArray(dashboardPayload?.breakdown) ? dashboardPayload.breakdown : [];
+      const entries = breakdown.filter((item) => item && Number(item.total) > 0);
+      const total = Math.max(0, Number(dashboardPayload?.breakdownTotal) || 0);
       node.replaceChildren();
       const ring = document.createElement('div');
       ring.className = `empty-ring${total ? ' has-data' : ''}`;
@@ -1064,7 +1149,7 @@
       if (entries.length) node.append(legend);
       else {
         const note = document.createElement('p');
-        note.textContent = 'No submissions in this period.';
+        note.textContent = dashboardStatus === 'loading' ? 'Loading category totals…' : dashboardStatus === 'error' ? 'Dashboard category data is unavailable.' : 'No submissions in this period.';
         node.append(note);
       }
       return;
@@ -1165,7 +1250,15 @@
   const renderChart = (items) => {
     const chart = $('#submissionsChart');
     if (!chart) return;
-    if (dashboardPayload && Array.isArray(dashboardPayload.trend)) return renderDashboardTrend();
+    if (dashboardStatus !== 'idle') {
+      if (Array.isArray(dashboardPayload?.trend)) return renderDashboardTrend();
+      chart.replaceChildren();
+      const empty = document.createElement('div');
+      empty.className = 'chart-empty';
+      empty.textContent = dashboardStatus === 'loading' ? 'Loading dashboard trends…' : 'Dashboard trend data is unavailable.';
+      chart.append(empty);
+      return;
+    }
     chart.replaceChildren();
     const typeFilter = $('#chartTypeFilter')?.value || 'all';
     const rangeFilter = $('#chartRangeFilter')?.value || '7';
@@ -1234,19 +1327,26 @@
     chart.append(svg);
   };
   const renderStats = () => {
-    if (liveStats || dashboardPayload?.stats) {
-      const stats = liveStats || dashboardPayload.stats;
+    if (dashboardStatus !== 'idle' || liveStats || dashboardPayload?.stats) {
+      const stats = liveStats || dashboardPayload?.stats || {};
       const values = {
         statReviews: stats.totalReviews,
         statFormSubmissions: stats.formSubmissions,
         statToday: stats.receivedToday,
         statContacts: stats.contactEnquiries,
         statHomecare: stats.homeCareEnquiries,
-        patientsNavCount: 0,
-        appointmentsNavCount: 0,
+        patientsNavCount: stats.patients,
+        appointmentsNavCount: stats.appointmentEnquiries,
         reviewNavCount: stats.totalReviews
       };
-      Object.entries(values).forEach(([id, value]) => { const element = $(`#${id}`); if (element) element.textContent = String(Number(value) || 0); });
+      Object.entries(values).forEach(([id, value]) => { const element = $(`#${id}`); if (element) element.textContent = dashboardStatus === 'loading' ? '…' : dashboardStatus === 'error' && value === undefined ? '—' : String(Number(value) || 0); });
+      const notificationButton = $('#notificationsButton');
+      if (notificationButton && dashboardStatus === 'ready') {
+        let badge = $('#notificationCount');
+        const unread = Math.max(0, Number(stats.unreadNotifications) || 0);
+        if (unread && !badge) { badge = document.createElement('i'); badge.id = 'notificationCount'; notificationButton.append(badge); }
+        if (badge) { badge.hidden = !unread; badge.textContent = unread > 99 ? '99+' : String(unread); }
+      }
       renderDashboardRows();
       renderBreakdown([]);
       renderChart([]);
@@ -1281,21 +1381,31 @@
   const syncApiReviews = async () => {
     const requestId = ++adminReviewRequestId;
     const params = new URLSearchParams();
+    params.set('limit', '100');
     const query = $('#reviewSearch')?.value.trim();
     if (query) params.set('search', query);
     if ($('#reviewSort')?.value) params.set('sort', $('#reviewSort').value);
     try {
       if ($('#reviewFrom')?.value) params.set('from', $('#reviewFrom').value);
       if ($('#reviewTo')?.value) params.set('to', $('#reviewTo').value);
-      const result = await adminApi(`/admin-api/reviews${params.size ? `?${params}` : ''}`);
+      let result = await adminApi(`/admin-api/reviews?${params}`);
       if (requestId !== adminReviewRequestId) return;
-      adminReviewData = (Array.isArray(result?.items) ? result.items : []).map((review) => ({
+      const reviewRows = Array.isArray(result?.items) ? [...result.items] : [];
+      while (reviewRows.length < Number(result?.total || 0)) {
+        params.set('offset', String(reviewRows.length));
+        result = await adminApi(`/admin-api/reviews?${params}`);
+        if (requestId !== adminReviewRequestId) return;
+        const batch = Array.isArray(result?.items) ? result.items : [];
+        if (!batch.length) break;
+        reviewRows.push(...batch);
+      }
+      adminReviewData = reviewRows.map((review) => ({
         ...review,
         name: review.reviewer_name,
         text: review.message,
         id: String(review.id),
         submittedAt: review.created_at,
-        status: 'Received'
+        status: review.status || 'Received'
       }));
       renderReviews();
       const banner = $('#systemBanner');
@@ -1307,7 +1417,7 @@
         banner.textContent = error.name === 'AbortError' ? 'Review request timed out. Showing saved browser records.' : 'Reviews are temporarily unavailable. Showing saved browser records.';
         banner.hidden = false;
       }
-      if (adminReviewData === null) renderReviews();
+      if (adminReviewData === null) { adminReviewData = []; renderReviews(); }
     }
   };
   const showApiReviewDetails = (review) => {
@@ -1336,49 +1446,72 @@
       }
     });
   };
+  const dashboardStatsFrom = (value) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+    const source = value.data && typeof value.data === 'object' ? value.data : value;
+    const stats = source.stats && typeof source.stats === 'object' ? source.stats : source;
+    const result = {};
+    ['totalReviews', 'formSubmissions', 'receivedToday', 'contactEnquiries', 'homeCareEnquiries', 'homeVisitEnquiries', 'appointmentEnquiries', 'patients', 'unreadNotifications'].forEach((key) => {
+      if (Object.prototype.hasOwnProperty.call(stats, key) && stats[key] !== undefined && stats[key] !== null) result[key] = stats[key];
+    });
+    return result;
+  };
   const syncDashboard = async () => {
     const requestId = ++dashboardRequestId;
     const range = $('#chartRangeFilter')?.value || '7';
     const days = Math.min(90, Math.max(1, Number.parseInt(range, 10) || 7));
+    dashboardStatus = 'loading';
+    liveStats = null;
+    renderStats();
+    const dataTag = $('#dashboardDataTag');
+    if (dataTag) dataTag.textContent = 'LOADING';
     try {
-      const payload = await adminApi(`/dashboard/stats?days=${days}`);
+      const [payload, statsPayload] = await Promise.all([
+        adminApi(`/dashboard?days=${days}`),
+        adminApi('/stats')
+      ]);
       if (requestId !== dashboardRequestId) return;
-      if (!payload || !payload.counts) throw new Error('The dashboard response is incomplete.');
+      if (!payload || typeof payload !== 'object') throw new Error('The dashboard response is incomplete.');
+      const stats = { ...dashboardStatsFrom(payload), ...dashboardStatsFrom(statsPayload) };
       dashboardPayload = {
-        stats: payload.counts,
-        trend: Array.isArray(payload.submissionsByDay) ? payload.submissionsByDay : [],
-        breakdown: [],
-        recent: []
+        stats,
+        trend: Array.isArray(payload.trend) ? payload.trend : [],
+        breakdown: Array.isArray(payload.breakdown) ? payload.breakdown : [],
+        breakdownTotal: payload.breakdownTotal,
+        recent: Array.isArray(payload.recent) ? payload.recent : []
       };
-      liveStats = { totalReviews: payload.counts.reviews, formSubmissions: payload.counts.submissions, receivedToday: payload.counts.today, contactEnquiries: payload.counts.contacts, homeCareEnquiries: payload.counts.homecare, patients: 0, appointmentEnquiries: 0 };
-      const dataTag = $('#dashboardDataTag');
+      liveStats = stats;
+      dashboardStatus = 'ready';
       if (dataTag) dataTag.textContent = 'LIVE';
       const banner = $('#systemBanner');
-      if (banner && /dashboard service|dashboard data/i.test(banner.textContent)) banner.hidden = true;
+      if (banner && /dashboard|statistics/i.test(banner.textContent)) banner.hidden = true;
       renderAll();
     } catch (error) {
       if (requestId !== dashboardRequestId) return;
+      dashboardStatus = 'error';
+      dashboardPayload = null;
+      liveStats = null;
       const banner = $('#systemBanner');
       if (banner) {
         banner.textContent = error.name === 'AbortError'
-          ? 'Dashboard refresh timed out. Showing the last available data.'
-          : 'Dashboard data is temporarily unavailable. Showing saved browser data.';
+          ? 'Dashboard refresh timed out. Please refresh to try again.'
+          : `Dashboard data is temporarily unavailable. ${error.message || 'Please refresh to try again.'}`;
         banner.hidden = false;
       }
-      const dataTag = $('#dashboardDataTag');
-      if (dataTag) dataTag.textContent = dashboardPayload ? 'CACHED' : 'LOCAL';
-      if (!dashboardPayload) renderAll();
+      if (dataTag) dataTag.textContent = 'UNAVAILABLE';
+      renderAll();
     }
   };
   const syncAdminStats = async () => {
     try {
-      const payload = await adminApi('/dashboard/stats');
-      liveStats = { totalReviews: payload.counts.reviews, formSubmissions: payload.counts.submissions, receivedToday: payload.counts.today, contactEnquiries: payload.counts.contacts, homeCareEnquiries: payload.counts.homecare, patients: 0, appointmentEnquiries: 0 };
+      const payload = await adminApi('/stats');
+      liveStats = dashboardStatsFrom(payload);
+      if (dashboardPayload) dashboardPayload.stats = { ...dashboardPayload.stats, ...liveStats };
       renderAll();
     } catch (error) {
       const banner = $('#systemBanner');
       if (banner) {
-        banner.textContent = error.name === 'AbortError' ? 'Statistics refresh timed out. Showing the last available data.' : 'Statistics are temporarily unavailable. Showing saved browser data.';
+        banner.textContent = error.name === 'AbortError' ? 'Statistics refresh timed out. Please refresh to try again.' : `Statistics are temporarily unavailable. ${error.message || 'Please refresh to try again.'}`;
         banner.hidden = false;
       }
     }
@@ -1642,11 +1775,11 @@
     sidebar?.classList.remove('is-open'); scrim?.classList.remove('is-visible'); document.body.classList.remove('admin-sidebar-open');
     if (view === 'dashboard') void syncDashboard();
     else { void syncAdminStats(); }
-    if (view === 'patients') { adminPatientData = []; renderPatients(); }
+    if (view === 'patients') { adminPatientData = []; renderPatients(); void syncPatients(); }
     else if (view === 'appointments') { renderTableView('appointments', 'appointments'); void syncEnquiryList('appointments'); }
     else if (view === 'reviews') { renderReviews(); void syncApiReviews(); }
     else if (view === 'contact') { renderTableView('contact', 'contact'); void syncEnquiryList('contact'); }
-    else if (view === 'homecare') { enquiryData.homecare = []; renderTableView('homecare', 'homecare'); }
+    else if (view === 'homecare') { enquiryData.homecare = []; renderTableView('homecare', 'homecare'); void syncEnquiryList('homecare'); }
   };
 
   $$('.side-link[data-view]').forEach((button) => button.addEventListener('click', () => switchView(button.dataset.view)));
@@ -1666,22 +1799,24 @@
       cancel: true,
       onSave: async () => {
         dialogOk.disabled = true;
-        try { await adminApi('/auth/logout', { method: 'POST' }); }
-        catch (error) { /* Clear the local session even when the service is unreachable. */ }
-        clearAdminSession();
-        window.location.replace('login.html');
+        try { await adminApi('/logout', { method: 'POST' }); }
+        catch { /* Local session state is still cleared if the service cannot be reached. */ }
+        finally {
+          window.JNSAdminApi.clearSession();
+          window.location.replace('login.html');
+        }
       }
     });
   });
   const openPasswordChange = () => {
-    showDialog({ title: 'Password change unavailable', message: 'The recovered backend does not provide a password change endpoint. Update the configured password hash through the approved local setup process.' });
-    return;
     const form = document.createElement('form');
     form.className = 'modal-form';
     const currentField = makeField('Current password', 'currentPassword', { type: 'password', placeholder: 'Enter your current password' });
     const nextField = makeField('New password', 'newPassword', { type: 'password', placeholder: 'At least 8 characters' });
     const confirmField = makeField('Confirm new password', 'confirmPassword', { type: 'password', placeholder: 'Enter the new password again' });
+    currentField.querySelector('input').autocomplete = 'current-password';
     nextField.querySelector('input').minLength = 8;
+    nextField.querySelector('input').autocomplete = 'new-password';
     confirmField.querySelector('input').minLength = 8;
     form.append(currentField, nextField, confirmField);
     showDialog({
@@ -1729,9 +1864,9 @@
     profileToggle.setAttribute('aria-label', isOpen ? 'Open administrator profile menu' : 'Close administrator profile menu');
   });
   const emailLabel = $('#adminEmailLabel');
-  if (emailLabel) emailLabel.textContent = 'Admin';
+  if (emailLabel) emailLabel.textContent = window.JNSAdminApi.getUserEmail();
   const profileMenuName = $('.profile-menu-heading b');
-  if (profileMenuName) profileMenuName.textContent = 'Admin';
+  if (profileMenuName) profileMenuName.textContent = window.JNSAdminApi.getUserEmail();
   $('#profileMenuChangePassword')?.addEventListener('click', () => { closeProfileMenu(); openPasswordChange(); });
   $('#profileMenuSignout')?.addEventListener('click', () => {
     closeProfileMenu();
@@ -1752,7 +1887,7 @@
       profileToggle?.focus();
     }
   });
-  $('#newRecordButton')?.addEventListener('click', () => showToast('The backend does not support creating admin records.'));
+  $('#newRecordButton')?.addEventListener('click', () => openPatientForm('create'));
   $('#notificationsButton')?.addEventListener('click', openNotifications);
   const mobileSearchToggle = $('#mobileSearchToggle');
   mobileSearchToggle?.addEventListener('click', () => {
@@ -1841,8 +1976,8 @@
       const record = enquiryData[view]?.find((item) => String(item.id) === String(id));
       if (!record) return;
       if (button.dataset.rowAction === 'view-api-enquiry') showApiEnquiryDetails(record, view);
-      else if (button.dataset.rowAction === 'read-api-enquiry') void updateApiEnquiryStatus(record, 'read', view);
-      else if (button.dataset.rowAction === 'resolve-api-enquiry') void updateApiEnquiryStatus(record, 'resolved', view);
+      else if (button.dataset.rowAction === 'read-api-enquiry') void updateApiEnquiryStatus(record, 'Reviewed', view);
+      else if (button.dataset.rowAction === 'resolve-api-enquiry') void updateApiEnquiryStatus(record, 'Completed', view);
       else deleteApiEnquiry(record, view);
       return;
     }

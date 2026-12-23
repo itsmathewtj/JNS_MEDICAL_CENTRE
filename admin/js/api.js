@@ -1,19 +1,110 @@
 (() => {
   'use strict';
+
+  const BASE_URL = 'https://flowers-felt-pregnant-chassis.trycloudflare.com';
+  const TOKEN_KEY = 'jns_admin_jwt';
+  const EMAIL_KEY = 'jns_admin_email';
+  const EXPIRY_KEY = 'jns_admin_token_expiry';
+  const eventSources = new Set();
+  const loginUrl = () => new URL('login.html', window.location.href).toString();
+  const redirectToLogin = () => {
+    if (!window.location.pathname.endsWith('/login.html')) window.location.replace(loginUrl());
+  };
+  const readToken = () => {
+    try { return window.sessionStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; }
+  };
+  const clearSession = () => {
+    try {
+      window.sessionStorage.removeItem(TOKEN_KEY);
+      window.sessionStorage.removeItem(EMAIL_KEY);
+      window.sessionStorage.removeItem(EXPIRY_KEY);
+    } catch { /* Session storage can be unavailable in restricted browser contexts. */ }
+    window.JNSAdminUser = null;
+    closeEventSources();
+  };
+  const tokenExpiry = (token) => {
+    try {
+      const payloadPart = token.split('.')[1];
+      if (!payloadPart) return Date.now() + 12 * 60 * 60 * 1000;
+      const normalized = payloadPart.replace(/-/g, '+').replace(/_/g, '/');
+      const payload = JSON.parse(window.atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=')));
+      return Number(payload.exp) ? Number(payload.exp) * 1000 : Date.now() + 12 * 60 * 60 * 1000;
+    } catch { return Date.now() + 12 * 60 * 60 * 1000; }
+  };
+  const saveSession = (token, email) => {
+    if (typeof token !== 'string' || !token.trim()) throw new Error('The login response did not include an authentication token.');
+    if (token.trim().split('.').length !== 3) throw new Error('The login response did not contain a valid JWT.');
+    const expiry = tokenExpiry(token);
+    if (expiry <= Date.now()) throw new Error('The authentication token is already expired. Please sign in again.');
+    try {
+      window.sessionStorage.setItem(TOKEN_KEY, token);
+      window.sessionStorage.setItem(EMAIL_KEY, String(email || 'Admin'));
+      window.sessionStorage.setItem(EXPIRY_KEY, String(expiry));
+    } catch {
+      throw new Error('Secure session storage is unavailable in this browser. Enable session storage and try again.');
+    }
+    window.JNSAdminUser = { email: String(email || 'Admin') };
+  };
+  const hasValidSession = () => {
+    const token = readToken();
+    if (!token) return false;
+    let expiry = 0;
+    try { expiry = Number(window.sessionStorage.getItem(EXPIRY_KEY)); } catch { return false; }
+    if (!expiry || expiry <= Date.now()) {
+      clearSession();
+      return false;
+    }
+    return true;
+  };
+  const getUserEmail = () => {
+    try { return window.sessionStorage.getItem(EMAIL_KEY) || 'Admin'; } catch { return 'Admin'; }
+  };
+  const normalizePath = (path) => {
+    const value = String(path || '').replace(/^\/+/, '');
+    return value.startsWith('admin-api/') ? value : `admin-api/${value}`;
+  };
   async function request(path, options = {}) {
-    if (window.location.protocol === 'file:') {
-      throw new Error('Admin sign-in needs the project server. Start it with “vercel dev”, then open http://localhost:3000/admin/login.html. Do not open login.html directly from File Explorer.');
+    const endpoint = normalizePath(path);
+    const isLogin = endpoint === 'admin-api/login';
+    const token = readToken();
+    if (!isLogin && !hasValidSession()) {
+      redirectToLogin();
+      const error = new Error('Your admin session has expired. Please sign in again.');
+      error.status = 401;
+      throw error;
     }
     const method = String(options.method || 'GET').toUpperCase();
-    const response = await fetch(`/api/admin/${path}`, { ...options, credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}), ...(['POST', 'PATCH', 'DELETE'].includes(method) ? { 'X-JNS-Request': '1' } : {}) } });
+    const headers = { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) };
+    if (!isLogin && token) headers.Authorization = `Bearer ${token}`;
+    let response;
+    try {
+      response = await fetch(`${BASE_URL}/${endpoint}`, { ...options, headers, credentials: 'omit', cache: 'no-store' });
+    } catch (cause) {
+      const error = new Error('Could not reach the admin service. Check your connection and try again.');
+      error.cause = cause;
+      throw error;
+    }
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
-      const error = new Error(data.error || `Request failed (${response.status}).`);
+      const error = new Error(data.error || data.message || `Request failed (${response.status}).`);
       error.status = response.status;
+      if (response.status === 401 && !isLogin) {
+        clearSession();
+        redirectToLogin();
+      }
       throw error;
     }
     return response;
   }
   async function json(path, options) { return (await request(path, options)).json(); }
-  window.JNSAdminApi = { request, json };
+  const closeEventSources = () => {
+    eventSources.forEach((source) => source.close());
+    eventSources.clear();
+  };
+  const openEventSource = (path) => {
+    const source = new EventSource(`${BASE_URL}/${normalizePath(path)}`, { withCredentials: false });
+    eventSources.add(source);
+    return source;
+  };
+  window.JNSAdminApi = { request, json, saveSession, clearSession, hasValidSession, getUserEmail, openEventSource, closeEventSources };
 })();

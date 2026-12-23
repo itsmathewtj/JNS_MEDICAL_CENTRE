@@ -1,4 +1,4 @@
-import bcrypt from 'bcryptjs';
+﻿import bcrypt from 'bcryptjs';
 if (!process.stdin.isTTY) {
   console.error('Run this script in a terminal so the password can be entered without echo.');
   process.exit(1);
