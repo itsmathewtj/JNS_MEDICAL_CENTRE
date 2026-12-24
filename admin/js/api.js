@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const BASE_URL = 'https://flowers-felt-pregnant-chassis.trycloudflare.com';
+  const BASE_URL = 'https://labs-corporation-tired-moses.trycloudflare.com';
   const TOKEN_KEY = 'jns_admin_jwt';
   const EMAIL_KEY = 'jns_admin_email';
   const EXPIRY_KEY = 'jns_admin_token_expiry';
@@ -25,11 +25,11 @@
   const tokenExpiry = (token) => {
     try {
       const payloadPart = token.split('.')[1];
-      if (!payloadPart) return Date.now() + 12 * 60 * 60 * 1000;
+      if (!payloadPart) return Date.now() + 24 * 60 * 60 * 1000;
       const normalized = payloadPart.replace(/-/g, '+').replace(/_/g, '/');
       const payload = JSON.parse(window.atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=')));
-      return Number(payload.exp) ? Number(payload.exp) * 1000 : Date.now() + 12 * 60 * 60 * 1000;
-    } catch { return Date.now() + 12 * 60 * 60 * 1000; }
+      return Number(payload.exp) ? Number(payload.exp) * 1000 : Date.now() + 24 * 60 * 60 * 1000;
+    } catch { return Date.now() + 24 * 60 * 60 * 1000; }
   };
   const saveSession = (token, email) => {
     if (typeof token !== 'string' || !token.trim()) throw new Error('The login response did not include an authentication token.');
@@ -74,7 +74,7 @@
       throw error;
     }
     const method = String(options.method || 'GET').toUpperCase();
-    const headers = { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) };
+    const headers = { Accept: 'application/json', 'Content-Type': 'application/json', ...(options.headers || {}) };
     if (!isLogin && token) headers.Authorization = `Bearer ${token}`;
     let response;
     try {
@@ -97,6 +97,33 @@
     return response;
   }
   async function json(path, options) { return (await request(path, options)).json(); }
+  async function validateSession() {
+    if (!hasValidSession()) {
+      const error = new Error('Your admin session has expired. Please sign in again.');
+      error.status = 401;
+      redirectToLogin();
+      throw error;
+    }
+    const session = await json('/admin-api/me');
+    if (session.authenticated !== true) {
+      clearSession();
+      redirectToLogin();
+      const error = new Error('Your admin session is no longer valid. Please sign in again.');
+      error.status = 401;
+      throw error;
+    }
+    if (session.email) {
+      try { window.sessionStorage.setItem(EMAIL_KEY, String(session.email)); } catch { /* Keep the existing in-memory session if storage is unavailable. */ }
+      window.JNSAdminUser = { email: String(session.email) };
+    }
+    if (session.expiresAt) {
+      const expiry = Date.parse(session.expiresAt);
+      if (Number.isFinite(expiry) && expiry > Date.now()) {
+        try { window.sessionStorage.setItem(EXPIRY_KEY, String(expiry)); } catch { /* The server still validates the bearer token. */ }
+      }
+    }
+    return session;
+  }
   const closeEventSources = () => {
     eventSources.forEach((source) => source.close());
     eventSources.clear();
@@ -106,5 +133,5 @@
     eventSources.add(source);
     return source;
   };
-  window.JNSAdminApi = { request, json, saveSession, clearSession, hasValidSession, getUserEmail, openEventSource, closeEventSources };
+  window.JNSAdminApi = { request, json, saveSession, clearSession, hasValidSession, validateSession, getUserEmail, openEventSource, closeEventSources };
 })();

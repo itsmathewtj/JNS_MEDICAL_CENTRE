@@ -1,9 +1,14 @@
-(() => {
+(async () => {
   'use strict';
 
   if (!window.JNSAdminApi.hasValidSession()) {
     window.location.replace('login.html');
     return;
+  }
+  try {
+    await window.JNSAdminApi.validateSession();
+  } catch (error) {
+    if (error.status === 401) return;
   }
   const authenticatedEmail = window.JNSAdminApi.getUserEmail();
   const authenticatedEmailLabel = document.getElementById('adminEmailLabel');

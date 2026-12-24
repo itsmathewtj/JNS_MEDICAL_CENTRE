@@ -6,6 +6,15 @@
   const toggle = document.getElementById('togglePassword');
   const errorBox = document.getElementById('loginError');
   let isSubmitting = false;
+  let existingSessionCheck = Promise.resolve(false);
+  if (window.JNSAdminApi.hasValidSession()) {
+    existingSessionCheck = window.JNSAdminApi.validateSession()
+      .then(() => true)
+      .catch(() => false);
+    existingSessionCheck.then((authenticated) => {
+      if (authenticated) window.location.replace('dashboard.html');
+    });
+  }
   toggle?.addEventListener('click', () => {
     const showing = password.type === 'text';
     password.type = showing ? 'password' : 'text';
@@ -21,6 +30,7 @@
     if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
     errorBox.hidden = true;
     try {
+      if (await existingSessionCheck) return;
       window.JNSAdminApi.clearSession();
       const email = form.querySelector('#adminEmail').value.trim();
       const result = await window.JNSAdminApi.json('/admin-api/login', { method: 'POST', body: JSON.stringify({ email, password: password.value }) });

@@ -1,7 +1,7 @@
-﻿(() => {
+(() => {
     'use strict';
 
-    const PUBLIC_API_BASE_URL = 'https://flowers-felt-pregnant-chassis.trycloudflare.com';
+    const PUBLIC_API_BASE_URL = 'https://labs-corporation-tired-moses.trycloudflare.com';
     const publicApiRequest = async (path, options = {}) => {
         const { expectedStatus, ...requestOptions } = options;
         let response;
