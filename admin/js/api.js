@@ -1,6 +1,8 @@
 (() => {
   'use strict';
 
+  // Keep the existing client ready for later reconnection; static mode must not call it.
+  const ADMIN_API_ENABLED = false;
   const BASE_URL = 'https://labs-corporation-tired-moses.trycloudflare.com';
   const TOKEN_KEY = 'jns_admin_jwt';
   const EMAIL_KEY = 'jns_admin_email';
@@ -32,6 +34,7 @@
     } catch { return Date.now() + 24 * 60 * 60 * 1000; }
   };
   const saveSession = (token, email) => {
+    if (!ADMIN_API_ENABLED) throw new Error('Admin sign-in is temporarily unavailable while the frontend is in static mode.');
     if (typeof token !== 'string' || !token.trim()) throw new Error('The login response did not include an authentication token.');
     if (token.trim().split('.').length !== 3) throw new Error('The login response did not contain a valid JWT.');
     const expiry = tokenExpiry(token);
@@ -46,6 +49,7 @@
     window.JNSAdminUser = { email: String(email || 'Admin') };
   };
   const hasValidSession = () => {
+    if (!ADMIN_API_ENABLED) return false;
     const token = readToken();
     if (!token) return false;
     let expiry = 0;
@@ -64,6 +68,11 @@
     return value.startsWith('admin-api/') ? value : `admin-api/${value}`;
   };
   async function request(path, options = {}) {
+    if (!ADMIN_API_ENABLED) {
+      const error = new Error('Admin API requests are disconnected while the frontend is in static mode. No request was sent.');
+      error.code = 'BACKEND_DISCONNECTED';
+      throw error;
+    }
     const endpoint = normalizePath(path);
     const isLogin = endpoint === 'admin-api/login';
     const token = readToken();
@@ -129,6 +138,7 @@
     eventSources.clear();
   };
   const openEventSource = (path) => {
+    if (!ADMIN_API_ENABLED) throw new Error('Admin live updates are disconnected while the frontend is in static mode.');
     const source = new EventSource(`${BASE_URL}/${normalizePath(path)}`, { withCredentials: false });
     eventSources.add(source);
     return source;

@@ -1,8 +1,14 @@
 (() => {
     'use strict';
 
+    const PUBLIC_API_ENABLED = false;
     const PUBLIC_API_BASE_URL = 'https://labs-corporation-tired-moses.trycloudflare.com';
     const publicApiRequest = async (path, options = {}) => {
+        if (!PUBLIC_API_ENABLED) {
+            const error = new Error('Online submissions are temporarily unavailable in static mode. Your information was not sent or saved. Please call 0481 2582920 for assistance.');
+            error.code = 'BACKEND_DISCONNECTED';
+            throw error;
+        }
         const { expectedStatus, ...requestOptions } = options;
         let response;
         const controller = new AbortController();
@@ -47,6 +53,7 @@
         if (!message) throw new Error('Message is required.');
         if (type !== 'home_care' && !email) throw new Error('Email is required for this enquiry.');
         if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email address.');
+        if (!PUBLIC_API_ENABLED) throw new Error('Online enquiry submission is temporarily unavailable in static mode. Your details have not been sent or saved. Please call 0481 2582920 for assistance.');
         const payload = { type, name, phone, message };
         if (email) payload.email = email;
         ['department', 'enquiryType', 'subject'].forEach((key) => {
@@ -465,6 +472,13 @@
                 refreshReviewClone();
             };
             const loadReviews = async ({ loading = false } = {}) => {
+                if (!PUBLIC_API_ENABLED) {
+                    reviewFetchVersion += 1;
+                    if (reviewSummary) reviewSummary.textContent = 'Online review information is temporarily unavailable in static mode.';
+                    if (reviewLiveStatus) reviewLiveStatus.textContent = 'Live review updates are disconnected.';
+                    renderReviews('Online reviews cannot be loaded while the site is in static mode.');
+                    return false;
+                }
                 const requestVersion = ++reviewFetchVersion;
                 if (loading) {
                     reviewList.setAttribute('aria-busy', 'true');
@@ -496,7 +510,7 @@
             };
             void loadReviews({ loading: true });
             const connectReviewStream = () => {
-                if (typeof EventSource === 'undefined' || reviewStream) return;
+                if (!PUBLIC_API_ENABLED || typeof EventSource === 'undefined' || reviewStream) return;
                 const source = new EventSource(`${PUBLIC_API_BASE_URL}/api/reviews/stream`);
                 reviewStream = source;
                 source.addEventListener('open', () => {
@@ -613,6 +627,7 @@
                 if (!review.name || review.name.length > 80) { reviewStatus.textContent = 'Enter a name using no more than 80 characters.'; return; }
                 if (!Number.isInteger(review.rating) || review.rating < 1 || review.rating > 5) { reviewStatus.textContent = 'Choose a rating from 1 to 5.'; return; }
                 if (review.text.length > 3000 || countWords(review.text) < 30) { reviewStatus.textContent = 'Your review must contain at least 30 words and no more than 3000 characters.'; return; }
+                if (!PUBLIC_API_ENABLED) { reviewStatus.textContent = 'Review submission is temporarily unavailable in static mode. Your review has not been sent or saved.'; return; }
                 const submitButton = reviewForm.querySelector('[type="submit"]');
                 isSubmittingReview = true;
                 if (submitButton) { submitButton.disabled = true; submitButton.setAttribute('aria-busy', 'true'); }
