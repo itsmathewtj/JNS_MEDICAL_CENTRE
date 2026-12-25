@@ -1,6 +1,34 @@
 (() => {
     'use strict';
 
+    const showPageLoader = () => {
+        const loader = document.createElement('div');
+        loader.className = 'site-loading-screen';
+        loader.setAttribute('role', 'status');
+        loader.setAttribute('aria-label', 'Loading JNS Medical Centre');
+        loader.innerHTML = '<span class="site-loading-spinner" aria-hidden="true"><span></span></span><span class="site-loading-label">Loading JNS Medical Centre</span>';
+        document.body.appendChild(loader);
+
+        let dismissed = false;
+        const dismiss = () => {
+            if (dismissed) return;
+            dismissed = true;
+            window.setTimeout(() => {
+                loader.classList.add('is-hidden');
+                window.setTimeout(() => loader.remove(), 320);
+            }, 300);
+        };
+
+        if (document.readyState === 'complete') {
+            dismiss();
+        } else {
+            window.addEventListener('load', dismiss, { once: true });
+            window.setTimeout(dismiss, 1800);
+        }
+    };
+
+    showPageLoader();
+
     const PUBLIC_API_ENABLED = false;
     const PUBLIC_API_BASE_URL = 'https://labs-corporation-tired-moses.trycloudflare.com';
     const publicApiRequest = async (path, options = {}) => {
