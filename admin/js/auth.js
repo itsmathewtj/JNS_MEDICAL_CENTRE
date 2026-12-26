@@ -6,6 +6,13 @@
   const toggle = document.getElementById('togglePassword');
   const errorBox = document.getElementById('loginError');
   let isSubmitting = false;
+  const setLoading = (button, loading) => {
+    if (!button) return;
+    button.disabled = loading;
+    button.classList.toggle('is-loading', loading);
+    button.setAttribute('aria-busy', String(loading));
+    button.querySelector('span').textContent = loading ? 'Signing in…' : 'Sign in';
+  };
   let existingSessionCheck = Promise.resolve(false);
   if (window.JNSAdminApi.hasValidSession()) {
     existingSessionCheck = window.JNSAdminApi.validateSession()
@@ -27,7 +34,7 @@
     if (!form.reportValidity()) return;
     const button = form.querySelector('[type="submit"]');
     isSubmitting = true;
-    if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
+    setLoading(button, true);
     errorBox.hidden = true;
     try {
       if (await existingSessionCheck) return;
@@ -41,7 +48,7 @@
       errorBox.textContent = statusMessage || 'Sign in could not be completed.';
       errorBox.hidden = false;
       isSubmitting = false;
-      if (button) { button.disabled = false; button.removeAttribute('aria-busy'); }
+      setLoading(button, false);
     }
   });
 })();
