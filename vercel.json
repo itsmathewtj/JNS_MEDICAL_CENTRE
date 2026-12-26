@@ -4,5 +4,29 @@
       "source": "/api-proxy/:path*",
       "destination": "https://labs-corporation-tired-moses.trycloudflare.com/:path*"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "jnsmedicalcentre.vercel.app"
+        }
+      ],
+      "destination": "https://jnsmedicalcentre.in/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.jnsmedicalcentre.in"
+        }
+      ],
+      "destination": "https://jnsmedicalcentre.in/:path*",
+      "permanent": true
+    }
   ]
 }

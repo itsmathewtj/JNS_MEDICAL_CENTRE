@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin-api/
+Disallow: /api/
+Disallow: /api-proxy/
+Sitemap: https://jnsmedicalcentre.in/sitemap.xml
