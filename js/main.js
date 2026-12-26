@@ -30,7 +30,7 @@
     showPageLoader();
 
     const PUBLIC_API_ENABLED = true;
-    const PUBLIC_API_BASE_URL = 'https://describing-closest-awarded-august.trycloudflare.com';
+    const PUBLIC_API_BASE_URL = 'https://jns-medicalcenter-server.onrender.com';
     const publicApiRequest = async (path, options = {}) => {
         if (!PUBLIC_API_ENABLED) {
             const error = new Error('Online submissions are temporarily unavailable in static mode. Your information was not sent or saved. Please call 0481 2582920 for assistance.');

@@ -7,8 +7,8 @@ The website and admin panel are connected to the JNS backend (Express + Postgres
 - `js/main.js` → `PUBLIC_API_BASE_URL` (public site: reviews, enquiries, live review stream)
 - `admin/js/api.js` → `BASE_URL` (admin panel: login, dashboard, CRUD, live updates)
 
-Both currently point at a temporary Cloudflare quick tunnel, which changes whenever the tunnel is restarted.
-Update both when the backend gets a permanent URL (e.g. Back4App). The backend `CORS_ORIGIN` must list the frontend origin
+Both point at `https://jns-medicalcenter-server.onrender.com`. `BACKEND_URL` in `.env` records the same value, but the browser does not read it (no build step).
+Update both if the URL changes. The backend `CORS_ORIGIN` must list the frontend origin
 (`http://localhost:3000` for `npm run dev`, plus the Vercel domain).
 
 `PUBLIC_API_ENABLED` / `ADMIN_API_ENABLED` can be set to `false` to switch back to static mode (no requests sent).

@@ -1,9 +1,9 @@
 (() => {
   'use strict';
 
-  // Backend API. Change BASE_URL here (and PUBLIC_API_BASE_URL in js/main.js) when the backend moves, e.g. to the Back4App URL.
+  // Backend API. Change BASE_URL here (and PUBLIC_API_BASE_URL in js/main.js) when the backend moves.
   const ADMIN_API_ENABLED = true;
-  const BASE_URL = 'https://describing-closest-awarded-august.trycloudflare.com';
+  const BASE_URL = 'https://jns-medicalcenter-server.onrender.com';
   const TOKEN_KEY = 'jns_admin_jwt';
   const EMAIL_KEY = 'jns_admin_email';
   const EXPIRY_KEY = 'jns_admin_token_expiry';
