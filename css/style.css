@@ -1136,6 +1136,7 @@ body { background: var(--page); }
 .review-marquee::before { left: 0; background: linear-gradient(90deg, #EAF3F6, transparent); }
 .review-marquee::after { right: 0; background: linear-gradient(270deg, #EAF3F6, transparent); }
 .review-track { display: flex; width: max-content; animation: review-marquee-left 54s linear infinite; will-change: transform; }
+.review-track.is-static { width: auto; animation: none; justify-content: center; }
 .review-track-group { display: flex; flex: 0 0 auto; align-items: stretch; gap: 1.15rem; padding-right: 1.15rem; }
 .review-marquee:hover .review-track, .review-marquee:focus-within .review-track { animation-play-state: paused; }
 @keyframes review-marquee-left { to { transform: translate3d(-50%, 0, 0); } }

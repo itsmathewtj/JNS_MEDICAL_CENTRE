@@ -454,6 +454,11 @@
                 if (!reviewTrack) return;
                 const previousClone = reviewTrack.querySelector('.review-track-group[aria-hidden="true"]');
                 if (previousClone) previousClone.remove();
+                // Only loop (duplicate the list) when the reviews are wide enough to fill the strip; otherwise a lone review would appear twice.
+                const viewportWidth = reviewTrack.parentElement ? reviewTrack.parentElement.clientWidth : 0;
+                const needsLoop = displayedReviews.length > 1 && reviewList.scrollWidth >= viewportWidth;
+                reviewTrack.classList.toggle('is-static', !needsLoop);
+                if (!needsLoop) return;
                 const clone = reviewList.cloneNode(true);
                 clone.removeAttribute('id');
                 clone.removeAttribute('aria-live');
