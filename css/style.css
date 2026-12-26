@@ -1919,3 +1919,22 @@ body.clinic-map-open { overflow: hidden; }
     .site-header .navbar-toggler-icon { width: 24px; height: 24px; background-size: 24px 24px; }
     .site-header .navbar-toggler:focus { box-shadow: none; }
 }
+
+/* Mobile typography tuning: keep tablet and desktop sizing unchanged. */
+@media (max-width: 575.98px) {
+    html { font-size: clamp(14.5px, 3.75vw, 15.5px); }
+    body { line-height: 1.68; }
+    h1, h2, h3, h4, h5, h6 { line-height: 1.18; }
+    p { margin-bottom: 1rem; line-height: 1.68; }
+    .hero-copy h1 { font-size: clamp(2.4rem, 10vw, 3rem); }
+    .section-heading p, .lead-copy { line-height: 1.6; }
+    .homecare-intro-copy h2 { font-size: clamp(1.85rem, 7.5vw, 2.5rem); }
+    .form-label, label { line-height: 1.4; }
+    input, select, textarea, .form-control, .form-select {
+        font-size: 16px;
+        line-height: 1.4;
+    }
+    .site-header .navbar .nav-link,
+    .site-header .navbar .dropdown-item { line-height: 1.4; }
+    .btn, button { line-height: 1.3; }
+}
