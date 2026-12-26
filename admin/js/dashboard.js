@@ -859,7 +859,7 @@
     const fragment = document.createDocumentFragment();
     records.forEach((patient) => {
       const row = document.createElement('tr');
-      setCell(row, patient.id ?? '—');
+      setCell(row, patient.patient_uid || patient.id || '—');
       const nameCell = document.createElement('td');
       const name = document.createElement('strong'); name.textContent = patient.name || 'Unnamed patient';
       const created = document.createElement('small'); created.textContent = patient.created_at ? dateLabel(patient.created_at) : '';
@@ -938,39 +938,89 @@
     }
     renderFooter('patients', patients.length, pageKey);
   };
-  const patientRequestBody = (form) => {
-    const data = new FormData(form);
-    return {
-      name: String(data.get('name') || '').trim(),
-      phone: String(data.get('phone') || '').trim(),
-      email: String(data.get('email') || '').trim(),
-      address: String(data.get('address') || '').trim(),
-      notes: String(data.get('notes') || '').trim()
-    };
+  const optionList = (items, placeholder) => (placeholder ? `<option value="">${placeholder}</option>` : '') + items.map((item) => `<option>${item}</option>`).join('');
+  const calcAge = (dob) => {
+    if (!dob) return '';
+    const birth = new Date(`${dob}T00:00:00`);
+    if (Number.isNaN(birth.getTime())) return '';
+    const now = new Date();
+    let years = now.getFullYear() - birth.getFullYear();
+    if (now.getMonth() < birth.getMonth() || (now.getMonth() === birth.getMonth() && now.getDate() < birth.getDate())) years -= 1;
+    return years >= 0 ? `${years} years` : '';
   };
+  // "Add New Patient Record" / edit: full intake form (patient-intake-dialog styles in admin.css)
   const openPatientForm = (mode, patient = {}) => {
-    const form = document.createElement('form'); form.className = 'modal-form';
-    const name = makeField('Full name', 'name', { placeholder: 'Enter patient name' });
-    const phone = makeField('Phone number', 'phone', { type: 'tel', placeholder: 'Enter phone number' });
-    const email = makeField('Email address', 'email', { type: 'email', required: false, placeholder: 'name@example.com' });
-    const address = makeField('Address', 'address', { required: false, placeholder: 'Street, town, district' });
-    const notes = makeField('Notes', 'notes', { required: false, multiline: true, rows: 3, placeholder: 'Optional patient notes' });
-    form.append(name, phone, email, address, notes);
-    const values = { name: patient.name || '', phone: patient.phone || '', email: patient.email || '', address: patient.address || '', notes: patient.notes || '' };
-    Object.entries(values).forEach(([key, value]) => { const control = form.elements.namedItem(key); if (control) control.value = value; });
+    const editing = mode === 'edit';
+    const form = document.createElement('form');
+    form.className = 'modal-form patient-intake-form';
+    const localNow = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    form.innerHTML = `
+      <p class="intake-section-title">Patient personal details</p>
+      <label class="modal-field pf-2"><span>Full name <i>*</i></span><input name="name" required maxlength="100" placeholder="Enter patient's full name"></label>
+      <label class="modal-field pf-2">Patient ID / UHID<input name="patientUid" readonly></label>
+      <label class="modal-field pf-1"><span>Date of birth <i>*</i></span><input name="dob" type="date" required max="${localNow.slice(0, 10)}"></label>
+      <label class="modal-field pf-1">Age<input name="age" readonly placeholder="Auto-calculated"></label>
+      <fieldset class="modal-field intake-gender pf-1"><legend>Gender <i>*</i></legend><label><input name="gender" type="radio" value="Male" required> Male</label><label><input name="gender" type="radio" value="Female"> Female</label><label><input name="gender" type="radio" value="Other"> Other</label></fieldset>
+      <label class="modal-field pf-1">Blood group<select name="bloodGroup">${optionList(['O+', 'A+', 'B+', 'AB+', 'O-', 'A-', 'B-', 'AB-'], 'Select blood group')}</select></label>
+      <label class="modal-field pf-1"><span>Phone number <i>*</i></span><input name="phone" type="tel" required maxlength="30" placeholder="+91 Enter phone number"></label>
+      <label class="modal-field pf-1">Email address<input name="email" type="email" maxlength="150" placeholder="Enter email address"></label>
+      <label class="modal-field pf-2">Permanent address<input name="address" maxlength="300" placeholder="Street, city, district, state"></label>
+      <p class="intake-section-title">Admission &amp; enquiry type</p>
+      <label class="modal-field pf-2"><span>Record / form type <i>*</i></span><select name="recordType" required><option value="appointment">Appointment &amp; medical admission</option><option value="contact">General enquiry</option><option value="home_care">Home care visit</option><option value="other">Other enquiry</option></select></label>
+      <label class="modal-field pf-2"><span>Department <i>*</i></span><select name="department" required>${optionList(['Pediatrics', 'General Medicine', 'Cardiology', 'Orthopedics', 'Home Care'], 'Select department')}</select></label>
+      <label class="modal-field pf-2"><span>Consulting doctor <i>*</i></span><select name="doctor" required>${optionList(['Dr. Mathew T.J.', 'Dr. Sarika K.'], 'Select doctor')}</select></label>
+      <label class="modal-field pf-2"><span>Preferred date &amp; time <i>*</i></span><input name="preferredAt" type="datetime-local" required></label>
+      <p class="intake-section-title">Medical &amp; clinical information</p>
+      <label class="modal-field pf-2"><span>Chief complaint / symptoms <i>*</i></span><textarea name="chiefComplaint" required rows="2" maxlength="3000" placeholder="Enter main symptoms, duration, history..."></textarea></label>
+      <div class="modal-field intake-vitals pf-2"><span>Vital signs</span><div><label>Blood pressure<input name="bloodPressure" maxlength="30" placeholder="e.g. 120/80 mmHg"></label><label>Pulse rate<input name="pulse" maxlength="30" placeholder="e.g. 72 bpm"></label><label>Temperature<input name="temperature" maxlength="30" placeholder="e.g. 98.6 °F"></label><label>Weight<input name="weight" maxlength="30" placeholder="e.g. 6.8 kg"></label></div></div>
+      <label class="modal-field pf-2">Known allergies / conditions<input name="allergies" maxlength="500" placeholder="Enter allergies or chronic illnesses"></label>
+      <label class="modal-field pf-2">Previous medical history<textarea name="medicalHistory" rows="1" maxlength="3000" placeholder="Enter prior surgeries, current medications..."></textarea></label>
+      <p class="intake-section-title">Emergency contact &amp; billing</p>
+      <label class="modal-field pf-2"><span>Emergency contact name <i>*</i></span><input name="emergencyName" required maxlength="100" placeholder="Full name of next of kin"></label>
+      <label class="modal-field pf-1"><span>Contact phone <i>*</i></span><input name="emergencyPhone" type="tel" required maxlength="30" placeholder="Phone number"></label>
+      <label class="modal-field pf-1">Relationship<select name="relationship">${optionList(['Parent / Guardian', 'Spouse', 'Sibling', 'Other'], 'Select relationship')}</select></label>
+      <label class="modal-field pf-2">Insurance / payment type<select name="paymentType">${optionList(['Self-pay', 'Private insurance', 'Government scheme'], 'Select payment type')}</select></label>
+      <label class="intake-confirm"><input name="sendConfirmation" type="checkbox"> Send confirmation SMS and appointment receipt to patient</label>`;
+    const field = (name) => form.elements.namedItem(name);
+    // snake_case API columns -> form fields
+    const prefill = { name: patient.name, dob: patient.dob, bloodGroup: patient.blood_group, phone: patient.phone, email: patient.email, address: patient.address,
+      recordType: patient.record_type || 'appointment', department: patient.department, doctor: patient.doctor, preferredAt: patient.preferred_local || (editing ? '' : localNow),
+      chiefComplaint: patient.chief_complaint, bloodPressure: patient.blood_pressure, pulse: patient.pulse, temperature: patient.temperature, weight: patient.weight,
+      allergies: patient.allergies, medicalHistory: patient.medical_history, emergencyName: patient.emergency_name, emergencyPhone: patient.emergency_phone,
+      relationship: patient.relationship, paymentType: patient.payment_type };
+    Object.entries(prefill).forEach(([key, value]) => { const control = field(key); if (control && value) control.value = String(value); });
+    if (!editing) field('preferredAt').value = localNow;
+    if (patient.gender) form.querySelectorAll('[name="gender"]').forEach((radio) => { radio.checked = radio.value === patient.gender; });
+    if (patient.send_confirmation) field('sendConfirmation').checked = true;
+    field('patientUid').value = editing ? (patient.patient_uid || '') : `Auto-generated: JNS-${new Date().getFullYear()}-####`;
+    field('age').value = calcAge(field('dob').value);
+    field('dob').addEventListener('change', () => { field('age').value = calcAge(field('dob').value); });
+    // patients created from website enquiries only have name / phone / email: don't force the clinical fields when editing them
+    if (editing) form.querySelectorAll('[required]').forEach((control) => { if (!['name', 'phone'].includes(control.name)) control.required = false; });
+    form.addEventListener('submit', (event) => { event.preventDefault(); dialogOk.click(); });
+    const eyebrow = $('.dialog-heading .eyebrow', dialog);
+    dialog.classList.add('patient-intake-dialog');
+    if (eyebrow) eyebrow.textContent = 'JNS MEDICAL CENTRE · PATIENT INTAKE';
     showDialog({
-      title: mode === 'edit' ? 'Edit patient record' : 'Add patient record',
-      message: mode === 'edit' ? 'Update the patient’s contact details and notes.' : 'Add the patient’s contact details to the directory.',
-      body: form, ok: mode === 'edit' ? 'Save changes' : 'Add patient', cancel: true,
+      title: editing ? 'Edit Patient Record' : 'Add New Patient Record',
+      body: form, ok: editing ? 'Save Changes' : 'Save & Admit Patient', cancel: true,
       onSave: async () => {
         if (!form.reportValidity()) return;
-        const body = patientRequestBody(form);
+        const data = new FormData(form);
+        const body = {};
+        ['name', 'dob', 'gender', 'bloodGroup', 'phone', 'email', 'address', 'recordType', 'department', 'doctor', 'preferredAt', 'chiefComplaint', 'bloodPressure', 'pulse',
+          'temperature', 'weight', 'allergies', 'medicalHistory', 'emergencyName', 'emergencyPhone', 'relationship', 'paymentType'].forEach((key) => { body[key] = String(data.get(key) || '').trim(); });
+        if (editing && !patient.record_type && body.recordType === 'appointment') delete body.recordType;
+        body.sendConfirmation = field('sendConfirmation').checked;
         dialogOk.disabled = true;
         try {
-          if (mode === 'edit') await adminApi(`/admin-api/patients/${encodeURIComponent(patient.id)}`, { method: 'PUT', body: JSON.stringify(body) });
-          else await adminApi('/admin-api/patients', { method: 'POST', body: JSON.stringify(body) });
-          closeDialog(); showToast(mode === 'edit' ? 'Record updated.' : 'Record saved.');
+          const result = editing
+            ? await adminApi(`/admin-api/patients/${encodeURIComponent(patient.id)}`, { method: 'PUT', body: JSON.stringify(body) })
+            : await adminApi('/admin-api/patients', { method: 'POST', body: JSON.stringify(body) });
+          closeDialog();
+          showToast(editing ? 'Patient record updated.' : `Patient admitted${result?.patient_uid ? ` · ${result.patient_uid}` : ''}.`);
           void syncPatients(); void syncAdminStats();
+          if (!editing) { void syncEnquiryList('appointments'); void syncEnquiryList('homecare'); void syncEnquiryList('contact'); }
         } catch (error) {
           dialogMessage.textContent = error.name === 'AbortError' ? 'The patient request timed out. Please try again.' : error.message || 'The patient record could not be saved.';
           dialogMessage.hidden = false;
@@ -984,7 +1034,13 @@
       const patient = result?.patient || result;
       const enquiries = Array.isArray(result?.enquiries) ? result.enquiries : Array.isArray(patient?.enquiries) ? patient.enquiries : [];
       const details = document.createElement('div'); details.className = 'record-details';
-      [['Patient ID', patient.id], ['Name', patient.name], ['Phone', patient.phone], ['Email', patient.email], ['Address', patient.address], ['Notes', patient.notes], ['Created', patient.created_at ? dateLabel(patient.created_at) : '']].forEach(([labelText, value]) => {
+      [['Patient ID / UHID', patient.patient_uid || patient.id], ['Name', patient.name], ['Date of birth', patient.dob], ['Age', patient.age != null ? `${patient.age} years` : ''], ['Gender', patient.gender], ['Blood group', patient.blood_group],
+        ['Phone', patient.phone], ['Email', patient.email], ['Address', patient.address],
+        ['Record type', patient.record_type ? patient.record_type.replace('_', ' ') : ''], ['Department', patient.department], ['Consulting doctor', patient.doctor], ['Preferred date & time', patient.preferred_at ? dateLabel(patient.preferred_at) : ''],
+        ['Chief complaint', patient.chief_complaint], ['Blood pressure', patient.blood_pressure], ['Pulse rate', patient.pulse], ['Temperature', patient.temperature], ['Weight', patient.weight],
+        ['Known allergies / conditions', patient.allergies], ['Previous medical history', patient.medical_history],
+        ['Emergency contact', [patient.emergency_name, patient.relationship && `(${patient.relationship})`, patient.emergency_phone].filter(Boolean).join(' ')], ['Payment type', patient.payment_type],
+        ['Confirmation SMS', patient.send_confirmation ? 'Yes' : ''], ['Notes', patient.notes], ['Created', patient.created_at ? dateLabel(patient.created_at) : '']].forEach(([labelText, value]) => {
         if (value === undefined || value === null || value === '') return;
         const field = document.createElement('div'); field.className = 'record-detail';
         const label = document.createElement('b'); label.textContent = labelText;
