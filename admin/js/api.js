@@ -1,9 +1,9 @@
 (() => {
   'use strict';
 
-  // Keep the existing client ready for later reconnection; static mode must not call it.
-  const ADMIN_API_ENABLED = false;
-  const BASE_URL = 'https://labs-corporation-tired-moses.trycloudflare.com';
+  // Backend API. Change BASE_URL here (and PUBLIC_API_BASE_URL in js/main.js) when the backend moves, e.g. to the Back4App URL.
+  const ADMIN_API_ENABLED = true;
+  const BASE_URL = 'https://describing-closest-awarded-august.trycloudflare.com';
   const TOKEN_KEY = 'jns_admin_jwt';
   const EMAIL_KEY = 'jns_admin_email';
   const EXPIRY_KEY = 'jns_admin_token_expiry';
@@ -139,7 +139,10 @@
   };
   const openEventSource = (path) => {
     if (!ADMIN_API_ENABLED) throw new Error('Admin live updates are disconnected while the frontend is in static mode.');
-    const source = new EventSource(`${BASE_URL}/${normalizePath(path)}`, { withCredentials: false });
+    // EventSource cannot send headers, so the backend expects the JWT as ?token=
+    const url = new URL(`${BASE_URL}/${normalizePath(path)}`);
+    url.searchParams.set('token', readToken());
+    const source = new EventSource(url.toString(), { withCredentials: false });
     eventSources.add(source);
     return source;
   };

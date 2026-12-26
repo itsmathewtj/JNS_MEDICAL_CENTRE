@@ -19,7 +19,7 @@
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 8000);
     try {
-      const route = path.replace(/^\/admin-api\//, '').replace(/^enquiries(?=\/|\?|$)/, 'submissions').replace(/^auth\/logout$/, 'logout');
+      const route = path.replace(/^\/admin-api\//, '');
       const response = await window.JNSAdminApi.request(route, {
         ...options,
         signal: controller.signal,
@@ -190,7 +190,6 @@
     select.value = values.some((item) => (typeof item === 'string' ? item : item.category) === selected) ? selected : '';
   };
   const syncEnquiryMeta = async () => {
-    return;
     if (enquiryMetaLoadedAt && Date.now() - enquiryMetaLoadedAt < 30000) return;
     if (!enquiryMetaPromise) {
       enquiryMetaPromise = Promise.allSettled([
@@ -211,6 +210,7 @@
     }
     await enquiryMetaPromise;
   };
+  const statusToApi = (label) => ({ pending: 'new', reviewed: 'read', completed: 'resolved' }[String(label || '').toLowerCase()] || 'new');
   const enquiryTypeForView = (view) => view === 'appointments' ? 'appointment' : view === 'homecare' ? 'home_care' : 'contact';
   const normalizeApiEnquiry = (item) => {
     const type = String(item.type || 'contact');
@@ -296,9 +296,9 @@
     enquiryLoadError[view] = '';
     renderTableView(view, view);
     const params = new URLSearchParams();
-    if (view === 'homecare') params.set('category', 'homecare');
-    else params.set('type', view === 'appointments' ? 'appointment' : 'contact');
-    params.set('limit', '100');
+    // appointments / home care have their own type; the contact list holds everything else (contact popup, contact page, admin "other")
+    // only appointments are filtered server-side; home care is also recognised by department / enquiry type (older rows were saved as "contact")
+    if (view === 'appointments') params.set('type', 'appointment');
     const from = $(`#${view}From`)?.value;
     const to = $(`#${view}To`)?.value;
     const search = $(`#${view}Search`)?.value.trim();
@@ -307,36 +307,17 @@
     if (search) params.set('search', search);
     try {
       const query = params.toString();
-      let result = await adminApi(`/admin-api/submissions${query ? `?${query}` : ''}`);
+      const result = await adminApi(`/admin-api/enquiries${query ? `?${query}` : ''}`);
       if (requestId !== enquiryRequestIds[view]) return;
-      const records = Array.isArray(result?.items) ? [...result.items] : [];
-      while (records.length < Number(result?.total || 0)) {
-        params.set('offset', String(records.length));
-        result = await adminApi(`/admin-api/submissions?${params}`);
-        if (requestId !== enquiryRequestIds[view]) return;
-        const batch = Array.isArray(result?.items) ? result.items : [];
-        if (!batch.length) break;
-        records.push(...batch);
-      }
-      enquiryData[view] = records.map((item) => {
-        const rawStatus = String(item.status || 'Pending');
-        const statusKey = rawStatus.toLowerCase();
-        return {
-          ...item,
-          id: String(item.id),
-          type: item.form_type,
-          name: item.full_name,
-          contact: item.phone || '',
-          message: item.payload?.message || '',
-          department: item.payload?.department || item.payload?.service || item.payload?.selectedService || '',
-          service: item.payload?.service || item.payload?.selectedService || '',
-          enquiryType: item.payload?.enquiryType || item.payload?.enquiry_type || '',
-          category: item.category || item.payload?.category || item.payload?.enquiryType || item.payload?.enquiry_type || '',
-          subject: item.payload?.subject || '',
-          createdAt: item.created_at,
-          status: statusKey === 'new' ? 'Pending' : statusKey === 'read' ? 'Reviewed' : statusKey === 'resolved' ? 'Completed' : rawStatus
-        };
-      });
+      const rows = Array.isArray(result) ? result : [];
+      const isHomeCare = (item) => item.type === 'home_care'
+        || String(item.department || '').trim().toLowerCase() === 'home care'
+        || String(item.enquiry_type || '').trim().toLowerCase() === 'home visit arrangement';
+      enquiryData[view] = rows
+        .filter((item) => view === 'homecare' ? isHomeCare(item)
+          : view === 'appointments' ? !isHomeCare(item)
+          : !['appointment', 'home_care'].includes(item.type) && !isHomeCare(item))
+        .map(normalizeApiEnquiry);
       enquiryLoadState[view] = 'ready';
       updateEnquiryFilterOptions(view, enquiryData[view]);
       state.page[view] = 0;
@@ -769,7 +750,11 @@
       contactError.hidden = true;
       dialogOk.disabled = true;
       try {
-        throw new Error('Creating submissions from the admin panel is not supported by this backend.');
+        const payload = { type: String(data.get('type') || 'other'), name: String(data.get('name') || '').trim() };
+        ['phone', 'email', 'department', 'enquiryType', 'subject', 'message'].forEach((key) => { const value = String(data.get(key) || '').trim(); if (value) payload[key] = value; });
+        await adminApi('/admin-api/enquiries', { method: 'POST', body: JSON.stringify(payload) });
+        closeDialog(); showToast('Enquiry added.');
+        void refreshEnquiryView(view, true);
       } catch (error) {
         dialogMessage.textContent = error.name === 'AbortError' ? 'The enquiry service timed out. Please try again.' : error.message || 'The enquiry could not be saved.';
         dialogMessage.hidden = false;
@@ -802,7 +787,7 @@
         const status = statusField.querySelector('select').value;
         dialogOk.disabled = true;
         try {
-          await adminApi(`/admin-api/submissions/${encodeURIComponent(record.id)}`, { method: 'PATCH', body: JSON.stringify({ status, staff_note: record.staff_note || '' }) });
+          await adminApi(`/admin-api/enquiries/${encodeURIComponent(record.id)}`, { method: 'PATCH', body: JSON.stringify({ status: statusToApi(status) }) });
           closeDialog(); showToast('Enquiry status updated.'); void refreshEnquiryView(view, true);
         } catch (error) {
           dialogMessage.textContent = error.name === 'AbortError' ? 'The update timed out. Please try again.' : error.message || 'The status could not be updated.';
@@ -813,7 +798,7 @@
   };
   const updateApiEnquiryStatus = async (record, status, view) => {
     try {
-      await adminApi(`/admin-api/submissions/${encodeURIComponent(record.id)}`, { method: 'PATCH', body: JSON.stringify({ status, staff_note: record.staff_note || '' }) });
+      await adminApi(`/admin-api/enquiries/${encodeURIComponent(record.id)}`, { method: 'PATCH', body: JSON.stringify({ status: statusToApi(status) }) });
       showToast(`Enquiry marked ${status}.`);
       void refreshEnquiryView(view, true);
     } catch (error) {
@@ -826,7 +811,7 @@
       onSave: async () => {
         dialogOk.disabled = true;
         try {
-          await adminApi(`/admin-api/submissions/${encodeURIComponent(record.id)}`, { method: 'DELETE' });
+          await adminApi(`/admin-api/enquiries/${encodeURIComponent(record.id)}`, { method: 'DELETE' });
           closeDialog(); showToast('Enquiry deleted.'); void refreshEnquiryView(view, true);
         } catch (error) {
           dialogMessage.textContent = error.name === 'AbortError' ? 'The delete request timed out. Please try again.' : error.message || 'The enquiry could not be deleted.';
@@ -889,21 +874,11 @@
     const requestId = ++adminPatientRequestId;
     const params = new URLSearchParams();
     const query = $('#patientsSearch')?.value.trim();
-    params.set('type', 'record'); params.set('limit', '100');
-    if (query) params.set('search', query);
+    if (query) params.set('q', query);
     try {
-      let result = await adminApi(`/admin-api/submissions?${params}`);
+      const result = await adminApi(`/admin-api/patients${params.toString() ? `?${params}` : ''}`);
       if (requestId !== adminPatientRequestId) return;
-      const recordRows = Array.isArray(result?.items) ? [...result.items] : [];
-      while (recordRows.length < Number(result?.total || 0)) {
-        params.set('offset', String(recordRows.length));
-        result = await adminApi(`/admin-api/submissions?${params}`);
-        if (requestId !== adminPatientRequestId) return;
-        const batch = Array.isArray(result?.items) ? result.items : [];
-        if (!batch.length) break;
-        recordRows.push(...batch);
-      }
-      adminPatientData = recordRows.map((row) => ({ ...row.payload, id: String(row.id), name: row.full_name, phone: row.phone || '', email: row.email || '', address: row.payload?.address || '', created_at: row.created_at, status: row.status, form_type: row.form_type }));
+      adminPatientData = (Array.isArray(result) ? result : []).map((row) => ({ ...row, id: String(row.id), enquiry_count: Number(row.enquiries) || 0 }));
       state.page.patients = 0;
       renderPatients();
       const banner = $('#systemBanner');
@@ -961,8 +936,7 @@
       phone: String(data.get('phone') || '').trim(),
       email: String(data.get('email') || '').trim(),
       address: String(data.get('address') || '').trim(),
-      notes: String(data.get('notes') || '').trim(),
-      status: String(data.get('status') || 'Pending')
+      notes: String(data.get('notes') || '').trim()
     };
   };
   const openPatientForm = (mode, patient = {}) => {
@@ -972,9 +946,8 @@
     const email = makeField('Email address', 'email', { type: 'email', required: false, placeholder: 'name@example.com' });
     const address = makeField('Address', 'address', { required: false, placeholder: 'Street, town, district' });
     const notes = makeField('Notes', 'notes', { required: false, multiline: true, rows: 3, placeholder: 'Optional patient notes' });
-    const status = makeField('Status', 'status', { select: [['Pending', 'Pending'], ['Reviewed', 'Reviewed'], ['Completed', 'Completed']] });
-    form.append(name, phone, email, address, notes, status);
-    const values = { name: patient.name || '', phone: patient.phone || '', email: patient.email || '', address: patient.address || '', notes: patient.notes || patient.note || '', status: patient.status || 'Pending' };
+    form.append(name, phone, email, address, notes);
+    const values = { name: patient.name || '', phone: patient.phone || '', email: patient.email || '', address: patient.address || '', notes: patient.notes || '' };
     Object.entries(values).forEach(([key, value]) => { const control = form.elements.namedItem(key); if (control) control.value = value; });
     showDialog({
       title: mode === 'edit' ? 'Edit patient record' : 'Add patient record',
@@ -985,9 +958,8 @@
         const body = patientRequestBody(form);
         dialogOk.disabled = true;
         try {
-          const payload = { ...patient, name: body.name, address: body.address, note: body.notes, source: 'admin-record-modal', formLabel: 'Patient intake' };
-          if (mode === 'edit') await adminApi(`/admin-api/submissions/${encodeURIComponent(patient.id)}`, { method: 'PATCH', body: JSON.stringify({ full_name: body.name, phone: body.phone, email: body.email, staff_note: body.notes, status: body.status, payload }) });
-          else await adminApi('/admin-api/records', { method: 'POST', body: JSON.stringify({ full_name: body.name, phone: body.phone, email: body.email, payload }) });
+          if (mode === 'edit') await adminApi(`/admin-api/patients/${encodeURIComponent(patient.id)}`, { method: 'PUT', body: JSON.stringify(body) });
+          else await adminApi('/admin-api/patients', { method: 'POST', body: JSON.stringify(body) });
           closeDialog(); showToast(mode === 'edit' ? 'Record updated.' : 'Record saved.');
           void syncPatients(); void syncAdminStats();
         } catch (error) {
@@ -998,17 +970,6 @@
     });
   };
   const viewApiPatient = async (id) => {
-    const record = adminPatientData?.find((item) => String(item.id) === String(id));
-    if (record) {
-      const details = document.createElement('div'); details.className = 'record-details';
-      Object.entries(record).filter(([key, value]) => !['id', 'form_type', 'payload'].includes(key) && value !== undefined && value !== null && value !== '').forEach(([key, value]) => {
-        const field = document.createElement('div'); field.className = 'record-detail';
-        const label = document.createElement('b'); label.textContent = key.replace(/([A-Z])/g, ' $1').replace(/^./, (letter) => letter.toUpperCase());
-        const text = document.createElement('p'); text.textContent = String(value); field.append(label, text); details.append(field);
-      });
-      showDialog({ title: 'Record details', body: details });
-      return;
-    }
     try {
       const result = await adminApi(`/admin-api/patients/${encodeURIComponent(id)}`);
       const patient = result?.patient || result;
@@ -1039,7 +1000,7 @@
     onSave: async () => {
       dialogOk.disabled = true;
       try {
-        await adminApi(`/admin-api/submissions/${encodeURIComponent(patient.id)}`, { method: 'DELETE' });
+        await adminApi(`/admin-api/patients/${encodeURIComponent(patient.id)}`, { method: 'DELETE' });
         closeDialog(); showToast('Record deleted.'); void syncPatients(); void syncAdminStats();
       } catch (error) {
         dialogMessage.textContent = error.name === 'AbortError' ? 'The delete request timed out. Please try again.' : error.message || 'The patient could not be deleted.';
@@ -1386,28 +1347,16 @@
   const syncApiReviews = async () => {
     const requestId = ++adminReviewRequestId;
     const params = new URLSearchParams();
-    params.set('limit', '100');
     const query = $('#reviewSearch')?.value.trim();
-    if (query) params.set('search', query);
-    if ($('#reviewSort')?.value) params.set('sort', $('#reviewSort').value);
+    if (query) params.set('q', query);
+    if ($('#reviewRating')?.value) params.set('rating', $('#reviewRating').value);
     try {
-      if ($('#reviewFrom')?.value) params.set('from', $('#reviewFrom').value);
-      if ($('#reviewTo')?.value) params.set('to', $('#reviewTo').value);
-      let result = await adminApi(`/admin-api/reviews?${params}`);
+      // date range and sort are applied in renderReviews()
+      const result = await adminApi(`/admin-api/reviews${params.toString() ? `?${params}` : ''}`);
       if (requestId !== adminReviewRequestId) return;
-      const reviewRows = Array.isArray(result?.items) ? [...result.items] : [];
-      while (reviewRows.length < Number(result?.total || 0)) {
-        params.set('offset', String(reviewRows.length));
-        result = await adminApi(`/admin-api/reviews?${params}`);
-        if (requestId !== adminReviewRequestId) return;
-        const batch = Array.isArray(result?.items) ? result.items : [];
-        if (!batch.length) break;
-        reviewRows.push(...batch);
-      }
+      const reviewRows = Array.isArray(result) ? result : [];
       adminReviewData = reviewRows.map((review) => ({
         ...review,
-        name: review.reviewer_name,
-        text: review.message,
         id: String(review.id),
         submittedAt: review.created_at,
         status: review.status || 'Received'
@@ -1419,7 +1368,7 @@
       if (requestId !== adminReviewRequestId) return;
       const banner = $('#systemBanner');
       if (banner) {
-        banner.textContent = error.name === 'AbortError' ? 'Review request timed out. Showing saved browser records.' : 'Reviews are temporarily unavailable. Showing saved browser records.';
+        banner.textContent = error.name === 'AbortError' ? 'Review request timed out. Please refresh to try again.' : 'Reviews are temporarily unavailable. Please refresh to try again.';
         banner.hidden = false;
       }
       if (adminReviewData === null) { adminReviewData = []; renderReviews(); }
@@ -1595,9 +1544,6 @@
     button.setAttribute('aria-label', unread ? `Notifications, ${unread} unread` : 'Notifications');
   };
   const syncNotifications = async () => {
-    notificationData = [];
-    updateNotificationBadge();
-    return notificationData;
     const requestId = ++notificationRequestId;
     const result = await adminApi('/admin-api/notifications');
     if (requestId !== notificationRequestId) return notificationData;
@@ -1630,10 +1576,6 @@
     }
   });
   const openNotifications = async () => {
-    showDialog({ title: 'Notifications unavailable', message: 'The recovered backend does not provide a notifications endpoint.' });
-    return;
-    showDialog({ title: 'Notifications unavailable', message: 'The recovered backend does not provide a notifications endpoint.' });
-    return;
     try { await syncNotifications(); }
     catch (error) {
       showDialog({ title: 'Notifications unavailable', message: error.name === 'AbortError' ? 'The notification request timed out. Please try again.' : error.message || 'Notifications could not be loaded.' });
@@ -1677,8 +1619,6 @@
     showDialog({ title: 'Notifications', body: list });
   };
   const runGlobalSearch = async (query) => {
-    showDialog({ title: 'Search unavailable', message: 'Global search is not provided by the recovered backend.' });
-    return;
     const requestId = ++globalSearchRequestId;
     const params = new URLSearchParams({ q: query });
     try {
@@ -1919,8 +1859,8 @@
   $('#contactApply')?.addEventListener('click', () => { state.page.contact = 0; void syncEnquiryList('contact'); });
   $('#homecareApply')?.addEventListener('click', () => { state.page.homecare = 0; void syncEnquiryList('homecare'); });
   $('#appointmentsApply')?.addEventListener('click', () => { state.page.appointments = 0; void syncEnquiryList('appointments'); });
-  $$('[data-add-enquiry]').forEach((button) => button.addEventListener('click', () => showToast('Creating admin records is not supported by the recovered backend.')));
-  $$('[data-mark-enquiries-read]').forEach((button) => button.addEventListener('click', () => showToast('Mark as read is not supported by the recovered backend.')));
+  $$('[data-add-enquiry]').forEach((button) => button.addEventListener('click', () => openNewEnquiry(button.dataset.addEnquiry)));
+  $$('[data-mark-enquiries-read]').forEach((button) => button.addEventListener('click', () => markEnquiriesRead(button.dataset.markEnquiriesRead)));
   $('#patientsApply')?.addEventListener('click', () => { state.page.patients = 0; void syncPatients(); });
   $$('.search-input').forEach((input) => input.addEventListener('input', () => {
     const view = input.id.replace('Search', '');
@@ -1939,7 +1879,7 @@
       enquirySearchTimers[view] = window.setTimeout(() => { void syncEnquiryList(view); }, 300);
     }
   }));
-  ['reviewSort', 'reviewFrom', 'reviewTo'].forEach((id) => $(`#${id}`)?.addEventListener('change', () => { state.page.reviews = 0; void syncApiReviews(); }));
+  ['reviewRating', 'reviewSort', 'reviewFrom', 'reviewTo'].forEach((id) => $(`#${id}`)?.addEventListener('change', () => { state.page.reviews = 0; void syncApiReviews(); }));
   $('#globalSearch')?.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter') return;
     event.preventDefault();
@@ -2005,6 +1945,35 @@
   $('#actionDialogCancel')?.addEventListener('click', closeDialog);
   $('#actionDialogOk')?.addEventListener('click', () => { if (dialogSave) dialogSave(); else closeDialog(); });
   dialog?.addEventListener('click', (event) => { if (event.target === dialog) closeDialog(); });
+
+  // ---- live updates (Server-Sent Events): the backend pushes 'new' (website submission) and 'change' (another admin session edited data)
+  let liveRefreshTimer = 0;
+  const refreshActiveView = () => {
+    window.clearTimeout(liveRefreshTimer);
+    liveRefreshTimer = window.setTimeout(() => {
+      if (dialog?.open) return;
+      if (state.view === 'dashboard') void syncDashboard(); else void syncAdminStats();
+      if (state.view === 'patients') void syncPatients();
+      else if (state.view === 'reviews') void syncApiReviews();
+      else if (['contact', 'appointments', 'homecare'].includes(state.view)) void syncEnquiryList(state.view);
+      void syncNotifications().catch(() => {});
+    }, 400);
+  };
+  const connectLiveUpdates = () => {
+    let source;
+    try { source = window.JNSAdminApi.openEventSource('/admin-api/stream'); } catch { return; }
+    source.addEventListener('new', (event) => {
+      let data = {};
+      try { data = JSON.parse(event.data); } catch { /* ignore malformed event */ }
+      showToast([data.title, data.body].filter(Boolean).join(' — ') || 'New submission received.');
+      refreshActiveView();
+    });
+    source.addEventListener('change', refreshActiveView);
+    // a 401 on the stream makes EventSource retry forever; stop and let the next API call redirect to login
+    source.addEventListener('error', () => { if (source.readyState === EventSource.CLOSED) window.JNSAdminApi.validateSession().catch(() => {}); });
+  };
+  connectLiveUpdates();
+  window.addEventListener('pagehide', () => window.JNSAdminApi.closeEventSources());
 
   if (window.matchMedia('(max-width: 760px)').matches) switchView(state.view);
   else if (state.view === 'dashboard') void syncDashboard();

@@ -29,8 +29,8 @@
 
     showPageLoader();
 
-    const PUBLIC_API_ENABLED = false;
-    const PUBLIC_API_BASE_URL = 'https://labs-corporation-tired-moses.trycloudflare.com';
+    const PUBLIC_API_ENABLED = true;
+    const PUBLIC_API_BASE_URL = 'https://describing-closest-awarded-august.trycloudflare.com';
     const publicApiRequest = async (path, options = {}) => {
         if (!PUBLIC_API_ENABLED) {
             const error = new Error('Online submissions are temporarily unavailable in static mode. Your information was not sent or saved. Please call 0481 2582920 for assistance.');
@@ -108,7 +108,7 @@
                             <div class="contact-popup-fields">
                                 <div class="contact-popup-field"><label for="quickContactName">Name <span>*</span></label><input id="quickContactName" name="name" autocomplete="name" placeholder="Your full name" required minlength="2" maxlength="80"><small data-error-for="quickContactName"></small></div>
                                 <div class="contact-popup-field"><label for="quickContactEmail">Email <span>*</span></label><input id="quickContactEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required maxlength="150"><small data-error-for="quickContactEmail"></small></div>
-                                <div class="contact-popup-field"><label for="quickContactPhone">Phone number <span>*</span></label><input id="quickContactPhone" name="phone" type="tel" autocomplete="tel" placeholder="Your contact number" required minlength="7" maxlength="20" pattern="[+()0-9 -]{7,20}"><small data-error-for="quickContactPhone"></small></div>
+                                <div class="contact-popup-field"><label for="quickContactPhone">Phone number <span>*</span></label><input id="quickContactPhone" name="phone" type="tel" autocomplete="tel" placeholder="Your contact number" required minlength="7" maxlength="20" pattern="[+\\(\\)0-9 \\-]{7,20}"><small data-error-for="quickContactPhone"></small></div>
                                 <div class="contact-popup-field contact-popup-message"><label for="quickContactMessage">Message <span>*</span></label><textarea id="quickContactMessage" name="message" placeholder="Briefly tell us how we can help" required minlength="5" maxlength="1500" rows="2"></textarea><small data-error-for="quickContactMessage"></small></div>
                             </div>
                             <div class="contact-popup-submit"><button class="btn btn-primary" type="submit">Submit Enquiry <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i></button><small>Your enquiry will be sent to the clinic team.</small></div>
@@ -132,7 +132,8 @@
         const popupEnquiryType = () => {
             const appointmentRequest = Boolean(lastTrigger && /\/appointment\.html$/i.test(new URL(lastTrigger.href, window.location.href).pathname));
             const requestedType = String(lastTrigger?.dataset.enquiryType || lastTrigger?.closest('[data-enquiry-type]')?.dataset.enquiryType || '').toLowerCase().replace(/[\s-]+/g, '_');
-            if (requestedType === 'homecare' || requestedType === 'home_care') return 'home_care';
+            const onHomeCarePage = /\/(homecare\/|home-healthcare\.html$)/i.test(window.location.pathname);
+            if (requestedType === 'homecare' || requestedType === 'home_care' || (onHomeCarePage && requestedType !== 'appointment' && !appointmentRequest)) return 'home_care';
             if (requestedType === 'appointment' || appointmentRequest) return 'appointment';
             return 'contact';
         };
@@ -704,7 +705,7 @@
             navCollapse.querySelectorAll('a[href]').forEach((link) => {
                 link.addEventListener('click', () => {
                     if (window.innerWidth < 992 && navCollapse.classList.contains('show') && !link.classList.contains('dropdown-toggle')) {
-                        window.bootstrap.Collapse.getOrCreateInstance(navCollapse).hide();
+                        (window.bootstrap.Collapse.getOrCreateInstance ? window.bootstrap.Collapse.getOrCreateInstance(navCollapse) : (window.bootstrap.Collapse.getInstance(navCollapse) || new window.bootstrap.Collapse(navCollapse, { toggle: false }))).hide();
                     }
                 });
             });
@@ -717,7 +718,7 @@
                 if (!toggle || dropdown.dataset.hoverBound === 'true') return;
                 dropdown.dataset.hoverBound = 'true';
                 let closeTimer;
-                const menu = window.bootstrap && window.bootstrap.Dropdown.getOrCreateInstance(toggle);
+                const menu = window.bootstrap && (window.bootstrap.Dropdown.getOrCreateInstance ? window.bootstrap.Dropdown.getOrCreateInstance(toggle) : (window.bootstrap.Dropdown.getInstance(toggle) || new window.bootstrap.Dropdown(toggle)));
                 const openMenu = () => {
                     if (!desktopHover.matches || !menu) return;
                     window.clearTimeout(closeTimer);
@@ -865,7 +866,7 @@
                 const data = new FormData(enquiryForm);
                 const isContactPage = enquiryForm.id === 'contactEnquiryForm';
                 const department = String(data.get('department') || '').trim();
-                const apiType = isContactPage ? 'contact' : department.toLowerCase() === 'home care' ? 'home_care' : 'appointment';
+                const apiType = department.toLowerCase() === 'home care' ? 'home_care' : isContactPage ? 'contact' : 'appointment';
                 const submitButton = enquiryForm.querySelector('[type="submit"]');
                 const originalButton = submitButton?.innerHTML;
                 isSubmittingEnquiry = true;
@@ -899,6 +900,7 @@
                 const closeButton = successDialog.querySelector('[data-close-success]');
                 if (closeButton) closeButton.focus();
                 enquiryForm.reset();
+                enquiryForm.classList.remove('was-validated');
                 wasSubmitted = false;
                 updateEmailRequirement();
                 fields.forEach((field) => {

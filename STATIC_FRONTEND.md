@@ -1,20 +1,23 @@
-# Static frontend mode
+# Frontend ↔ backend integration
 
-The public website can be served without the external backend. No frontend API request is sent while static mode is enabled.
+The website and admin panel are connected to the JNS backend (Express + Postgres).
 
-## Disconnected integrations
+## Where the backend URL is set (two places)
 
-- Public reviews: `GET /api/reviews`, `POST /api/reviews`, and `/api/reviews/stream` are disabled. The review form keeps its frontend validation and reports that submissions are not sent or saved.
-- Public enquiries: `POST /api/enquiries` is disabled for the contact popup, Contact page form, and homepage enquiry form. Existing frontend validation remains active; valid submissions are reported as unavailable and are not saved.
-- Admin: login, session validation, logout, dashboard data, reviews, enquiries, records, notifications, and other protected requests are disabled. The existing login and dashboard files remain in place; no alternate or mock authentication is provided.
+- `js/main.js` → `PUBLIC_API_BASE_URL` (public site: reviews, enquiries, live review stream)
+- `admin/js/api.js` → `BASE_URL` (admin panel: login, dashboard, CRUD, live updates)
 
-## Reconnection points
+Both currently point at a temporary Cloudflare quick tunnel, which changes whenever the tunnel is restarted.
+Update both when the backend gets a permanent URL (e.g. Back4App). The backend `CORS_ORIGIN` must list the frontend origin
+(`http://localhost:3000` for `npm run dev`, plus the Vercel domain).
 
-- `PUBLIC_API_ENABLED` in `js/main.js` controls public review and enquiry requests.
-- `ADMIN_API_ENABLED` in `admin/js/api.js` controls admin requests and authentication.
+`PUBLIC_API_ENABLED` / `ADMIN_API_ENABLED` can be set to `false` to switch back to static mode (no requests sent).
 
-Both are currently `false`. The API clients and backend files are preserved for later integration. The existing `vercel.json` proxy rewrite is retained and is not called by the static frontend.
+## Endpoints used
 
-## Local preview
+Public: `GET/POST /api/reviews`, `GET /api/reviews/stream` (SSE), `POST /api/enquiries`.
+Admin (Bearer JWT, `/admin-api`): `login`, `me`, `logout`, `dashboard`, `stats`, `search`, `change-password`,
+`enquiries` (list / create / `PATCH :id` status new|read|resolved / delete / `mark-read` / `categories` / `departments`),
+`patients` (list / `:id` / create / `PUT :id` / delete), `reviews` (list / delete), `notifications`, and `stream?token=` (SSE live refresh).
 
-Run `npm run dev` from the project root and open `http://localhost:3000/`. Do not open pages with a `file://` URL.
+Status labels in the UI map to the API: Pending=`new`, Reviewed=`read`, Completed=`resolved`.
