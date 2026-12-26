@@ -7,9 +7,18 @@
   }
   try {
     await window.JNSAdminApi.validateSession();
-  } catch (error) {
-    if (error.status === 401) return;
+  } catch {
+    // Fail closed: without a confirmed session the dashboard is never shown.
+    window.location.replace('login.html');
+    return;
   }
+  document.body.classList.remove('auth-pending');
+  // The Back button can restore this page from memory after sign-out.
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted || window.JNSAdminApi.hasValidSession()) return;
+    document.body.classList.add('auth-pending');
+    window.location.replace('login.html');
+  });
   const authenticatedEmail = window.JNSAdminApi.getUserEmail();
   const authenticatedEmailLabel = document.getElementById('adminEmailLabel');
   const authenticatedMenuName = document.querySelector('.profile-menu-heading b');

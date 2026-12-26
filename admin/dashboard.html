@@ -8,9 +8,10 @@
   <title>Admin Dashboard | JNS Medical Centre</title>
   <link rel="icon" href="../img/Logo.png">
   <link rel="stylesheet" href="css/admin.css?v=light-mode-20261226">
+  <style>.auth-pending { visibility: hidden; }</style>
 </head>
 
-<body class="dashboard-page">
+<body class="dashboard-page auth-pending">
   <div class="admin-layout">
     <div class="sidebar-scrim" id="sidebarScrim"></div>
     <aside class="sidebar" id="adminSidebar" aria-label="Admin navigation">
@@ -351,7 +352,7 @@
         type="button">Close</button></div>
   </dialog>
   <script src="js/api.js?v=admin-api-live-20261226-render"></script>
-  <script src="js/dashboard.js?v=admin-dashboard-live-20261226"></script>
+  <script src="js/dashboard.js?v=admin-dashboard-guard-20261226"></script>
   <script src="js/clock.js"></script>
 </body>
 
